@@ -1,0 +1,199 @@
+name: Build Batcave
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The Gradle files expect extra prebuilt audio files when CI=true. "false" makes them use the public downloads.
+  CI: "false"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+    steps:
+      - &checkout
+        uses: actions/checkout@v7
+      - &repo
+        name: Point the app's update links at this repository
+        run: |
+          grep -rlI 'hacker789official/simply-music' shared/src androidApp/src desktopApp/src |
+            xargs -r perl -pi -e 's{hacker789official/simply-music}{$ENV{GITHUB_REPOSITORY}}g'
+          chmod +x gradlew
+      - &java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+      - name: Install Android build tools
+        run: |
+          ndk=$(sed -nE 's/^androidNdk = "(.*)"/\1/p' gradle/libs.versions.toml)
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "ndk;$ndk" "cmake;4.1.2"
+      - name: Build
+        run: |
+          mkdir -p out
+          if [[ -n "$KEYSTORE_BASE64" ]]; then
+            export KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            ./gradlew :androidApp:assembleFossRelease -x :androidApp:lintVitalFossRelease
+            cp androidApp/build/outputs/apk/foss/release/*.apk out/SimplyMusic.apk
+            echo "PREFIX=release" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No signing key yet, so this is a TEST APK and it will not be published."
+            ./gradlew :androidApp:assembleFossDebug
+            cp androidApp/build/outputs/apk/foss/debug/*.apk out/SimplyMusic-TEST.apk
+            echo "PREFIX=test" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.PREFIX }}-android
+          path: out/*
+          if-no-files-found: error
+
+  windows:
+    name: Windows
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - *checkout
+      - *repo
+      - *java
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: simply-wv2-helper/global.json
+      - name: Build the sign-in helper
+        run: >
+          dotnet publish simply-wv2-helper/simply-wv2-helper.csproj -c Release -r win-x64 --self-contained true
+          -o desktopApp/src/desktopMain/resources/windows -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
+      - name: Build portable ZIP
+        run: ./gradlew :desktopApp:assembleWindowsRelease -Psimplymusic.debug=false -Psimplymusic.verifyPackaging=false
+      - name: Build installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          New-Item -ItemType Directory -Force out, portable | Out-Null
+          Copy-Item dist/SimplyMusic-Desktop-Windows.zip out/SimplyMusic-windows.zip
+          Expand-Archive out/SimplyMusic-windows.zip -DestinationPath portable
+          $version = (Select-String -Path gradle.properties -Pattern '^appVersion=(.+)$').Matches[0].Groups[1].Value
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" packaging\windows\installer.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-windows
+          path: out/*
+          if-no-files-found: error
+
+  macos:
+    name: macOS (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: arm64, runner: macos-15 }
+          - { arch: x64, runner: macos-15-intel }
+    steps:
+      - *checkout
+      - *repo
+      - *java
+      - name: Build DMG
+        run: |
+          ./gradlew :desktopApp:packageReleaseDmg -Psimplymusic.debug=false -Psimplymusic.verifyPackaging=false
+          mkdir -p out
+          cp desktopApp/build/compose/binaries/main-release/dmg/*.dmg out/SimplyMusic-macos-${{ matrix.arch }}.dmg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-macos-${{ matrix.arch }}
+          path: out/*
+          if-no-files-found: error
+
+  linux:
+    name: Linux AppImage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - *checkout
+      - *repo
+      - *java
+      - name: Build AppImage
+        run: |
+          bash scripts/build_appimage.sh -Psimplymusic.verifyPackaging=false
+          mkdir -p out
+          cp dist/SimplyMusic.AppImage out/SimplyMusic-linux-x64.AppImage
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-linux
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    name: Publish downloads
+    needs: [android, windows, macos, linux]
+    # Publishes whatever built successfully, even if one platform failed.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - *checkout
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: out
+          merge-multiple: true
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -nE 's/^appVersion=(.+)$/\1/p' gradle.properties)
+          ls out/* >/dev/null
+          gh release view "v$version" >/dev/null 2>&1 ||
+            gh release create "v$version" --title "Batcave $version" --notes "Batcave $version" --target "$GITHUB_SHA"
+          gh release upload "v$version" out/* --clobber
+
+  website:
+    name: Publish website
+    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - *checkout
+      - name: Fill in this repository and version
+        run: |
+          export VERSION=$(sed -nE 's/^appVersion=(.+)$/\1/p' gradle.properties)
+          perl -pi -e 's{__REPO__}{$ENV{GITHUB_REPOSITORY}}g; s{^(\s*version: )"[^"]*"}{$1"$ENV{VERSION}"}' website/index.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: website
+      - id: deploy
+        uses: actions/deploy-pages@v4

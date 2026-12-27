@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Batcave
+Comment=YouTube Music desktop client
+Exec=/usr/bin/simplymusic %u
+Icon=simplymusic
+Terminal=false
+StartupWMClass=com.simplymusic.desktop
+Categories=AudioVideo;Player;
+MimeType=x-scheme-handler/simplymusic;x-scheme-handler/simplymusic-auth;

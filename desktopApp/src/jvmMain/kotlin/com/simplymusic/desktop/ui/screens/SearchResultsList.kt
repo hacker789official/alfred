@@ -1,0 +1,224 @@
+/**
+ * SimplyMusic Project (C) 2026
+ * Licensed under GPL-3.0 | See git history for contributors
+ */
+
+package com.simplymusic.desktop.ui.screens
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.simplymusic.desktop.state.app.AppState
+import com.simplymusic.desktop.state.content.ArtistState
+import com.simplymusic.desktop.state.content.PlaylistAlbumState
+import com.simplymusic.desktop.state.content.PodcastState
+import com.simplymusic.desktop.state.content.SearchState
+import com.simplymusic.desktop.state.playback.PlayerState
+import com.simplymusic.desktop.ui.components.AlbumContextMenu
+import com.simplymusic.desktop.ui.components.ArtistContextMenu
+import com.simplymusic.desktop.ui.components.EpisodeContextMenu
+import com.simplymusic.desktop.ui.components.PlaylistContextMenu
+import com.simplymusic.desktop.ui.components.PodcastContextMenu
+import com.simplymusic.desktop.ui.components.SongContextMenu
+import com.simplymusic.desktop.ui.components.SongSwipeActions
+import com.simplymusic.shared.generated.resources.album
+import com.simplymusic.shared.generated.resources.artist
+import com.simplymusic.shared.generated.resources.episode
+import com.simplymusic.shared.generated.resources.playlist
+import com.simplymusic.shared.generated.resources.podcast
+import com.simplymusic.shared.generated.resources.search
+import com.simplymusic.shared.generated.resources.songs
+import com.simplymusic.shared.model.AlbumItem
+import com.simplymusic.shared.model.ArtistItem
+import com.simplymusic.shared.model.EpisodeItem
+import com.simplymusic.shared.model.PlaylistItem
+import com.simplymusic.shared.model.PodcastItem
+import com.simplymusic.shared.model.SongItem
+import com.simplymusic.shared.model.YTItem
+import com.simplymusic.shared.model.toSongItem
+import com.simplymusic.shared.state.GlobalYouTubeRepository
+import com.simplymusic.shared.ui.menu.contextMenuAnchor
+import com.simplymusic.shared.ui.menu.rememberCursorContextMenuState
+import com.simplymusic.shared.ui.playback.LocalPlaybackKeyFocus
+import com.simplymusic.shared.ui.screens.SearchScreen
+import com.simplymusic.shared.ui.screens.searchPlaylistPlayer
+import com.simplymusic.shared.ui.screens.searchScreenText
+import kotlinx.coroutines.launch
+
+@Composable
+fun SearchResultsList(
+    requestBackgroundFocus: () -> Unit,
+    colorScheme: ColorScheme,
+    onBack: () -> Unit,
+) {
+    val uiState = SearchState.uiState
+    val keyFocus = LocalPlaybackKeyFocus.current
+    var selectedItemForMenu by remember { mutableStateOf<YTItem?>(null) }
+    val menuAnchor = rememberCursorContextMenuState()
+
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .contextMenuAnchor(menuAnchor),
+    ) {
+        SearchScreen(
+            itemContainer = { item, content ->
+                if (item is SongItem) SongSwipeActions(item, content = content) else content()
+            },
+            uiState = uiState,
+            text = searchScreenText(),
+            onQueryChange = { SearchState.onQueryChange(it) },
+            onSearch = { SearchState.search(it) },
+            onRemoveHistoryItem = SearchState::removeSearchQuery,
+            onBack = onBack,
+            onItemClick = { item ->
+                if (item is SongItem && keyFocus?.keyboardNavigation != true) requestBackgroundFocus()
+                openSearchItem(item, emptyList())
+            },
+            onItemLongClick = { item ->
+                selectedItemForMenu = item
+                menuAnchor.open()
+            },
+            onSongSave = { PlayerState.showAddToPlaylistSong = it },
+            onPlaylistPlay = searchPlaylistPlayer(AppState.scope, AppState.snackbarHostState),
+            onAlbumPlay = { PlaylistAlbumState.playAlbum(it.id) },
+            onHistoryItemClick = { query ->
+                SearchState.search(query)
+            },
+            onHistoryItemInsert = { query ->
+                SearchState.onQueryChange(query)
+            },
+            onClearHistory = {
+                SearchState.clearSearchHistory()
+            },
+            onFilterSelected = { filter ->
+                SearchState.updateSearchFilter(filter)
+            },
+            onRetryLoadMore = SearchState::retryLoadMoreFilteredResults,
+            onLoadMore = {
+                SearchState.loadMoreFilteredResults()
+            },
+            onArtistClick = { artistId ->
+                ArtistState.fetchArtistData(artistId)
+            },
+            onAlbumClick = { albumId ->
+                PlaylistAlbumState.fetchAlbumData(albumId)
+            },
+            onShuffleClick = { item ->
+                if (item is ArtistItem) {
+                    AppState.scope.launch {
+                        GlobalYouTubeRepository.instance
+                            .getArtistSongs(
+                                item.id,
+                            ).takeIf { it.isNotEmpty() }
+                            ?.let {
+                                PlayerState.shuffleQueue(it, songsOnly = true)
+                            }
+                    }
+                }
+            },
+            onMixClick = { item ->
+                if (item is ArtistItem) {
+                    AppState.scope.launch {
+                        GlobalYouTubeRepository.instance
+                            .startArtistRadio(
+                                item.id,
+                            ).takeIf { it.isNotEmpty() }
+                            ?.let {
+                                PlayerState.playTrack(it.first(), it)
+                            }
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 32.dp),
+            showSearchBar = false,
+        )
+
+        selectedItemForMenu?.let { item ->
+            when (item) {
+                is SongItem -> {
+                    SongContextMenu(
+                        song = item,
+                        expanded = menuAnchor.expanded,
+                        offset = menuAnchor.offset,
+                        onDismiss = menuAnchor::dismiss,
+                    )
+                }
+
+                is AlbumItem -> {
+                    AlbumContextMenu(
+                        album = item,
+                        expanded = menuAnchor.expanded,
+                        offset = menuAnchor.offset,
+                        onDismiss = menuAnchor::dismiss,
+                    )
+                }
+
+                is ArtistItem -> {
+                    ArtistContextMenu(
+                        artist = item,
+                        expanded = menuAnchor.expanded,
+                        offset = menuAnchor.offset,
+                        onDismiss = menuAnchor::dismiss,
+                    )
+                }
+
+                is PlaylistItem -> {
+                    PlaylistContextMenu(
+                        playlist = item,
+                        expanded = menuAnchor.expanded,
+                        offset = menuAnchor.offset,
+                        onDismiss = menuAnchor::dismiss,
+                    )
+                }
+
+                is PodcastItem -> {
+                    PodcastContextMenu(
+                        podcast = item,
+                        expanded = menuAnchor.expanded,
+                        offset = menuAnchor.offset,
+                        onDismiss = menuAnchor::dismiss,
+                    )
+                }
+
+                is EpisodeItem -> {
+                    EpisodeContextMenu(
+                        episode = item,
+                        expanded = menuAnchor.expanded,
+                        offset = menuAnchor.offset,
+                        onDismiss = menuAnchor::dismiss,
+                    )
+                }
+
+                else -> {
+                    selectedItemForMenu = null
+                }
+            }
+        }
+    }
+}
+
+private fun openSearchItem(
+    item: YTItem,
+    songs: List<SongItem>,
+) {
+    when (item) {
+        is SongItem -> PlayerState.playTrack(item, songs.ifEmpty { null })
+        is EpisodeItem -> PlayerState.playTrack(item.toSongItem())
+        is PodcastItem -> PodcastState.fetch(item.id)
+        is AlbumItem -> PlaylistAlbumState.fetchAlbumData(item.id)
+        is ArtistItem -> ArtistState.fetchArtistData(item)
+        is PlaylistItem -> PlaylistAlbumState.fetchPlaylistData(item.id, item.thumbnail)
+        else -> Unit
+    }
+}

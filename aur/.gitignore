@@ -1,0 +1,5 @@
+/build/
+/src/
+/pkg/
+/simplymusic/
+/*.pkg.tar.zst

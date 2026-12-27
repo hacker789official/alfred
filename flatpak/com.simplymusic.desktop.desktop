@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Batcave
+Comment=Stream and manage your YouTube Music library
+Exec=com.simplymusic.desktop %u
+Icon=com.simplymusic.desktop
+Terminal=false
+Categories=AudioVideo;Player;Music;
+StartupWMClass=com.simplymusic.desktop
+Keywords=music;player;youtube;streaming;
+MimeType=x-scheme-handler/simplymusic;x-scheme-handler/simplymusic-auth;

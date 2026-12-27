@@ -1,0 +1,8 @@
+#include "../Configuration/Config.xcconfig"
+
+PRODUCT_NAME = SimplyMusicWidget
+PRODUCT_BUNDLE_IDENTIFIER = com.simplymusic.SimplyMusicApp.widget
+CODE_SIGN_ENTITLEMENTS = SimplyMusicWidget/SimplyMusicWidget.entitlements
+INFOPLIST_FILE = SimplyMusicWidget/Info.plist
+IPHONEOS_DEPLOYMENT_TARGET = 17.0
+SKIP_INSTALL = YES

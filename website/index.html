@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Batcave: music, sharpened to black and gold</title><meta name="description" content="A Kotlin Multiplatform music player for Windows and Android with synced lyrics, offline playback and playlist import."><meta name="theme-color" content="#000000">
+<meta property="og:title" content="Batcave: music, sharpened to black and gold"><meta property="og:description" content="A Kotlin Multiplatform music player for Windows and Android with synced lyrics, offline playback and playlist import."><meta property="og:type" content="website">
+<meta name="twitter:card" content="summary"><meta name="twitter:title" content="Batcave: music, sharpened to black and gold"><meta name="twitter:description" content="A Kotlin Multiplatform music player for Windows and Android with synced lyrics, offline playback and playlist import.">
+<link rel="icon" href="assets/icon.svg"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>:root{color-scheme:dark;--g:#d4af37;--h:#f3d27a;--t:#f5f2eb;--m:#a39e93;--l:rgba(212,175,55,.16)}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{background:#000;color:var(--t);font:17px/1.6 Inter,system-ui,sans-serif}
+.wrap{max-width:1140px;margin:auto;padding:0 20px}h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif;line-height:1.15}
+h1{font-size:clamp(2.4rem,6vw,4.4rem);letter-spacing:-.03em}h2{font-size:1.8rem;margin-bottom:24px}p{color:var(--m)}a{color:var(--h)}
+nav{position:sticky;top:0;z-index:2;background:#000c;backdrop-filter:blur(14px);border-bottom:1px solid var(--l)}
+nav .wrap{display:flex;gap:22px;align-items:center;height:66px}nav img{width:30px}nav b{margin-right:auto;letter-spacing:.2em}nav a.l{color:var(--m);text-decoration:none}
+.btn{font:600 1rem Inter,sans-serif;background:var(--g);color:#000;border:1px solid var(--g);border-radius:8px;padding:11px 20px;cursor:pointer;text-decoration:none;transition:.2s}
+.btn:hover{background:var(--h);transform:translateY(-1px)}.ghost{background:none;color:var(--t);border-color:var(--l)}.ghost:hover{color:#000}
+:focus-visible{outline:3px solid var(--h);outline-offset:3px}section{padding:72px 0}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center;background:radial-gradient(circle at 75% 45%,#d4af3726,transparent 55%)}
+.hero img{width:100%;height:auto}.hero p{margin:20px 0 28px}.hero div>a,.hero div>button{display:inline-block;margin:0 8px 8px 0}
+.pills{display:flex;flex-wrap:wrap;gap:8px}.pills span{font:13px 'JetBrains Mono',monospace;border:1px solid var(--l);border-radius:99px;padding:4px 12px;color:var(--h)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.plat{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.grid>div,.plat>div{background:#0a0a0a;border:1px solid var(--l);border-radius:14px;padding:22px;transition:.25s}.grid>div:hover{border-color:#f3d27a6b;transform:translateY(-3px)}
+.wide{grid-column:span 2}.plat>div{display:flex;flex-direction:column;gap:10px}
+footer{border-top:1px solid var(--l);padding:32px 0;font-size:.9rem}
+dialog{margin:auto;background:#111;color:var(--t);border:1px solid var(--l);border-radius:14px;padding:28px;max-width:440px;width:92%}dialog::backdrop{background:#000c}dialog ol{padding-left:20px;margin:12px 0 20px}
+.js .r{opacity:0;transform:translateY(16px);transition:.6s}.js .r.on{opacity:1;transform:none}
+@media(max-width:800px){.hero,.grid{grid-template-columns:1fr}.wide{grid-column:auto}nav a.l{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}.js .r{opacity:1;transform:none}}</style></head><body>
+<nav><div class="wrap"><img src="assets/icon.svg" alt=""><b>BATCAVE</b><a class="l" href="#features">Features</a><a class="l" href="#stack">Stack</a><a class="btn" href="#download">Download</a></div></nav>
+<main class="wrap">
+<section class="hero"><div><h1>Music, sharpened to black and gold.</h1><p>A focused Kotlin Multiplatform player for Windows and Android, with synced lyrics, offline playback and playlist import.</p>
+<button class="btn" id="smart">Download for Windows</button><a class="btn ghost" id="src" href="#stack">View on GitHub</a><p id="ver"></p>
+<div class="pills"><span>Kotlin Multiplatform</span><span>Gold &amp; Pure Black</span><span>Performance Mode</span><span>Local-First</span></div></div>
+<img src="assets/batcave.png" alt="Batcave emblem: a mechanical bat wrapped around a music note" width="1024" height="1024"></section>
+<section id="features"><h2>Built for listening</h2><div class="grid"><div class="r wide"><h3>One core, two platforms</h3><p>A shared Kotlin Multiplatform codebase powers the Windows and Android apps.</p></div><div class="r "><h3>Synced lyrics</h3><p>Romanized text, timing offset and adjustable size.</p></div><div class="r "><h3>Performance mode</h3><p>On by default on desktop. Skips moving backgrounds and heavy blur.</p></div><div class="r wide"><h3>Bring your library</h3><p>Import Spotify playlists and keep your music organised.</p></div><div class="r "><h3>Last.fm</h3><p>Optional scrobbling. Connect only if you want to.</p></div><div class="r "><h3>Listen Together</h3><p>Share a room, with your own server if you like.</p></div><div class="r "><h3>Yours to keep</h3><p>Offline downloads plus backup and restore.</p></div></div></section>
+<section id="stack" class="r"><h2>Under the hood</h2><div class="pills"><span>Kotlin</span><span>Compose Multiplatform</span><span>Skiko</span><span>InnerTube</span><span>Gradle</span></div><p>Your library, history and settings are stored on your device. Online features contact outside services when you use them.</p></section>
+<section id="download"><h2>Download</h2><div class="plat" id="plat"></div></section>
+</main>
+<footer><div class="wrap"><p><a href="#features">Features</a> · <a href="#download">Download</a></p><p>Open source under GPL-3.0. Batcave hosts no music and is not affiliated with Google or YouTube.</p><p>Designed &amp; built by <a href="https://arnavrana.netlify.app" target="_blank" rel="noopener noreferrer">Arnav Rana</a></p></div></footer>
+<dialog id="modal"><h2 id="mt"></h2><p id="mm"></p><ol id="ms"></ol><form method="dialog"><button class="btn">Close</button></form></dialog>
+<script>
+// ===== Leave links empty to use your GitHub release files. Paste a full link to override one. =====
+const CONFIG = {
+  android: "",          // .apk
+  windowsInstaller: "", // .exe or .msi
+  windowsPortable: "",  // .zip
+  macos: "",            // .dmg for Apple Silicon Macs
+  macosIntel: "",       // .dmg for older Intel Macs
+  linux: "",            // .AppImage
+  ios: "",              // .ipa
+  repo: "__REPO__",       // filled in automatically when GitHub publishes the site
+  version: "1.0.0",
+  releaseDate: ""       // for example "15 January 2027"
+};
+// ===================================================================================
+// Fill empty links from the release files made by .github/workflows/build.yml
+const hasRepo = !CONFIG.repo.startsWith("__");
+const github = hasRepo ? "https://github.com/" + CONFIG.repo : "";
+const FILES = { android: "SimplyMusic.apk", windowsInstaller: "SimplyMusic-Setup-windows-x64.exe", windowsPortable: "SimplyMusic-windows.zip", macos: "SimplyMusic-macos-arm64.dmg", macosIntel: "SimplyMusic-macos-x64.dmg", linux: "SimplyMusic-linux-x64.AppImage" };
+if (hasRepo) for (const [k, f] of Object.entries(FILES)) CONFIG[k] ||= github + "/releases/latest/download/" + f;
+const P = {
+  android: ["Android", "Download APK", ["Open the downloaded APK.", "If asked, allow your browser to install apps.", "Tap Install."]],
+  windowsInstaller: ["Windows", "Download installer", ["Open the downloaded file.", "If SmartScreen appears, check the file came from here, then choose More info, Run anyway.", "Follow the steps."]],
+  windowsPortable: ["Windows", "Download portable ZIP", ["Right-click the ZIP and choose Extract All.", "Open the folder and run Batcave."]],
+  macos: ["macOS", "Download DMG", ["Open the DMG.", "Drag Batcave to Applications.", "If blocked, open System Settings, Privacy & Security, and choose Open Anyway."]],
+  macosIntel: ["macOS", "Intel Mac DMG", ["Open the DMG.", "Drag Batcave to Applications.", "If blocked, open System Settings, Privacy & Security, and choose Open Anyway."]],
+  linux: ["Linux", "Download AppImage", ["Right-click the file, open Properties and allow it to run as a program.", "Double-click it."]],
+  ios: ["iOS", "Download IPA", ["Install AltStore or SideStore.", "Open the IPA in that app.", "Refresh it when the tool asks (usually every 7 days with a free Apple ID)."]]
+};
+const $ = s => document.querySelector(s);
+
+function get(key) {
+  const [os, , steps] = P[key], url = CONFIG[key];
+  if (url) { const a = document.createElement("a"); a.href = url; a.download = ""; document.body.append(a); a.click(); a.remove(); }
+  $("#mt").textContent = url ? "Installing on " + os : os + " is coming soon";
+  $("#mm").textContent = url ? "Your download should start now." : "This download is not available yet.";
+  $("#ms").innerHTML = url ? steps.map(s => `<li>${s}</li>`).join("") : "";
+  $("#modal").showModal();
+}
+
+for (const os of ["Android", "iOS", "Windows", "macOS", "Linux"]) {
+  const card = document.createElement("div");
+  card.innerHTML = `<h3>${os}</h3>`;
+  for (const [key, [name, label]] of Object.entries(P)) if (name === os) {
+    const b = document.createElement("button");
+    b.className = "btn"; b.textContent = label; b.onclick = () => get(key); card.append(b);
+  }
+  $("#plat").append(card);
+}
+
+const ua = navigator.userAgent;
+const mine = /Android/.test(ua) ? "android" : /iPhone|iPad/.test(ua) ? "ios" : /Win/.test(ua) ? "windowsInstaller" : /Mac/.test(ua) ? "macos" : /Linux/.test(ua) ? "linux" : null;
+if (mine) $("#smart").textContent = "Download for " + P[mine][0];
+$("#smart").onclick = () => mine ? get(mine) : $("#download").scrollIntoView();
+$("#ver").textContent = "Version " + CONFIG.version + (CONFIG.releaseDate ? ", released " + CONFIG.releaseDate : "");
+if (github) $("#src").href = github;
+
+if ("IntersectionObserver" in window) {
+  document.documentElement.className = "js";
+  const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add("on")));
+  document.querySelectorAll(".r").forEach(el => io.observe(el));
+}
+</script></body></html>
