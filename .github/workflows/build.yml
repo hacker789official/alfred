@@ -47,7 +47,7 @@ jobs:
           test -n "$source_commit"
           git clone https://github.com/MetrolistGroup/innertubex.git ../innertubex
           git -C ../innertubex checkout --detach "$source_commit"
-          git -C ../innertubex apply "$GITHUB_WORKSPACE/patches/innertubex-player-timeout.patch"
+          git -C ../innertubex apply --ignore-space-change --ignore-whitespace "$GITHUB_WORKSPACE/patches/innertubex-player-timeout.patch"
           git -C ../innertubex diff --check
       - &java
         uses: actions/setup-java@v6
