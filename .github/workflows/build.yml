@@ -64,8 +64,10 @@ jobs:
             echo "PREFIX=release" >> "$GITHUB_ENV"
           else
             echo "::warning::No signing key yet, so this is a TEST APK and it will not be published."
-            ./gradlew :androidApp:assembleFossDebug
-            cp androidApp/build/outputs/apk/foss/debug/*.apk out/Alfred-TEST.apk
+            # foss debug/benchmark variants are disabled in androidApp/build.gradle.kts
+            # (only assembleFossRelease exists), so the unsigned test build uses standard debug.
+            ./gradlew :androidApp:assembleStandardDebug
+            cp androidApp/build/outputs/apk/standard/debug/*.apk out/Alfred-TEST.apk
             echo "PREFIX=test" >> "$GITHUB_ENV"
           fi
       - uses: actions/upload-artifact@v7
