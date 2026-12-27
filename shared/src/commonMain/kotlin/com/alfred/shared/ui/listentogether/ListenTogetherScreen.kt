@@ -190,6 +190,7 @@ import com.alfred.shared.generated.resources.listen_together_logs
 import com.alfred.shared.generated.resources.listen_together_no_blocked_users
 import com.alfred.shared.generated.resources.listen_together_no_logs
 import com.alfred.shared.generated.resources.listen_together_not_configured
+import com.alfred.shared.generated.resources.listen_together_not_configured_short
 import com.alfred.shared.generated.resources.listen_together_now_playing
 import com.alfred.shared.generated.resources.listen_together_participants
 import com.alfred.shared.generated.resources.listen_together_pending_suggestions
@@ -312,6 +313,11 @@ fun ListenTogetherScreen(
     }
 
     if (manager == null) {
+        ListenTogetherUnavailable(onNavigateBack, bottomInset)
+        return
+    }
+
+    if (!manager.isServerConfigured) {
         ListenTogetherUnavailable(onNavigateBack, bottomInset)
         return
     }
@@ -549,7 +555,9 @@ internal fun listenTogetherSettingsPage(
             choice(
                 id = "listenTogetherServer",
                 title = stringResource(Res.string.listen_together_server),
-                valueLabel = servers.firstOrNull { it.url == serverUrl }?.let { serverName(it) } ?: serverUrl,
+                valueLabel =
+                    servers.firstOrNull { it.url == serverUrl }?.let { serverName(it) }
+                        ?: serverUrl.ifBlank { stringResource(Res.string.listen_together_not_configured_short) },
                 choices =
                     servers.map {
                         SettingsChoice(
@@ -605,7 +613,11 @@ internal fun listenTogetherSettingsPage(
             action(
                 id = "listenTogetherServerUrl",
                 title = stringResource(Res.string.listen_together_server_url),
-                description = settingsPageSubtitle(stringResource(Res.string.settings_room_address_summary), serverUrl),
+                description =
+                    settingsPageSubtitle(
+                        stringResource(Res.string.settings_room_address_summary),
+                        serverUrl.ifBlank { stringResource(Res.string.listen_together_not_configured_short) },
+                    ),
                 onClick = onNavigateToServer,
             )
             action(

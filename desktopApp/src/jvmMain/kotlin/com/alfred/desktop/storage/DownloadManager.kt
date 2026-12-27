@@ -63,6 +63,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -208,6 +209,10 @@ object DownloadManager {
     private const val MAX_THUMBNAIL_BYTES = 16L * 1024 * 1024
     private const val MIN_AUDIO_BYTES = 1024L
     private const val MIN_THUMBNAIL_BYTES = 512L
+    /** Bounds one resolve+transfer attempt; a stalled stream must fail and retry, not freeze. */
+    private const val DOWNLOAD_ATTEMPT_TIMEOUT_MS = 5 * 60_000L
+    /** Bounds one native FFmpeg stream-copy/transcode step (best-effort; see call sites). */
+    private const val TRANSCODE_TIMEOUT_MS = 5 * 60_000L
     private val RETRYABLE_STREAM_FAILURE_STATUS_CODES =
         setOf(HttpStatusCode.Forbidden.value, HttpStatusCode.Gone.value)
 
@@ -661,7 +666,7 @@ object DownloadManager {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                println("[DownloadManager] Download attempt failed (${e::class.simpleName})")
+                AppLogger.error("DownloadManager", "Download attempt failed for $baseName (${e::class.simpleName}): ${e.message}", e)
                 throw e
             } finally {
                 temp?.delete()
@@ -910,21 +915,23 @@ object DownloadManager {
                         while (attempt < maxRetries && downloadedAudioPath == null) {
                             attempt++
                             try {
-                                val resource =
-                                    resolvePlaybackResource(song, refresh = attempt > 1)
-                                        ?: throw IOException("Failed to resolve stream URL")
-                                downloadedResource = resource
-                                var lastProgressBytes = 0L
-                                val onProgress: (Long, Long?) -> Unit = { written, total ->
-                                    if (written - lastProgressBytes >= PROGRESS_STEP_BYTES || written == total) {
-                                        lastProgressBytes = written
-                                        if (total != null && total > 0) {
-                                            updateProgress(song.id, (written.toFloat() / total).coerceIn(0f, 1f) * 0.7f)
+                                // Bound each attempt (resolve + transfer) so a stalled SABR/HTTP
+                                // stream fails and retries instead of freezing at a partial %.
+                                downloadedAudioPath = withTimeout(DOWNLOAD_ATTEMPT_TIMEOUT_MS) {
+                                    val resource =
+                                        resolvePlaybackResource(song, refresh = attempt > 1)
+                                            ?: throw IOException("Failed to resolve stream URL")
+                                    downloadedResource = resource
+                                    var lastProgressBytes = 0L
+                                    val onProgress: (Long, Long?) -> Unit = { written, total ->
+                                        if (written - lastProgressBytes >= PROGRESS_STEP_BYTES || written == total) {
+                                            lastProgressBytes = written
+                                            if (total != null && total > 0) {
+                                                updateProgress(song.id, (written.toFloat() / total).coerceIn(0f, 1f) * 0.7f)
+                                            }
                                         }
                                     }
-                                }
-                                val cachedSource = fileInDownloadDir("${song.id}.source.${System.nanoTime()}.tmp")
-                                downloadedAudioPath =
+                                    val cachedSource = fileInDownloadDir("${song.id}.source.${System.nanoTime()}.tmp")
                                     if (SongCacheManager.copyCachedAudio(resource, cachedSource)) {
                                         cachedSource.absolutePath
                                     } else if (resource.isSabr) {
@@ -943,9 +950,25 @@ object DownloadManager {
                                                 RETRYABLE_STREAM_FAILURE_STATUS_CODES.takeIf { attempt < maxRetries }.orEmpty(),
                                         )
                                     }
+                                }
                             } catch (e: CancellationException) {
                                 throw e
+                            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+                                AppLogger.error(
+                                    "DownloadManager",
+                                    "Download attempt timed out after ${DOWNLOAD_ATTEMPT_TIMEOUT_MS}ms for ${song.id} (attempt $attempt/$maxRetries)",
+                                    e,
+                                )
+                                if (attempt >= maxRetries) {
+                                    throw IOException("Download timed out after $maxRetries attempts", e)
+                                }
+                                delay((1000L * attempt).milliseconds)
                             } catch (e: Exception) {
+                                AppLogger.error(
+                                    "DownloadManager",
+                                    "Download attempt failed for ${song.id} (attempt $attempt/$maxRetries): ${e.message}",
+                                    e,
+                                )
                                 if (attempt >= maxRetries) {
                                     throw e
                                 }
@@ -963,12 +986,18 @@ object DownloadManager {
                         }
                         val copied =
                             try {
-                                AudioDownloadTranscoder.streamCopy(
-                                    sourceFile,
-                                    song,
-                                    { reserveAudioDestination(song, it) },
-                                    onConvertProgress,
-                                )
+                                // Native FFmpeg calls are synchronous and cannot be truly
+                                // cancelled; the timeout at least bounds the wait and lets
+                                // the download fall through to the transcode path / fail
+                                // visibly instead of hanging forever near 70-99%.
+                                withTimeout(TRANSCODE_TIMEOUT_MS) {
+                                    AudioDownloadTranscoder.streamCopy(
+                                        sourceFile,
+                                        song,
+                                        { reserveAudioDestination(song, it) },
+                                        onConvertProgress,
+                                    )
+                                }
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
@@ -983,7 +1012,9 @@ object DownloadManager {
                                 val destination = reserveAudioDestination(song, "m4a")
                                 try {
                                     transcodeSemaphore.withPermit {
-                                        AudioDownloadTranscoder.transcodeToM4a(sourceFile, destination, song, onConvertProgress)
+                                        withTimeout(TRANSCODE_TIMEOUT_MS) {
+                                            AudioDownloadTranscoder.transcodeToM4a(sourceFile, destination, song, onConvertProgress)
+                                        }
                                     }
                                     audioPath = destination.absolutePath
                                 } catch (e: Throwable) {
@@ -1093,7 +1124,7 @@ object DownloadManager {
                     if (!published) audioPath?.let { safePersistedFile(it)?.delete() }
                     thumbnailPath?.let { safePersistedFile(it)?.delete() }
                     failed = !published
-                    println("[DownloadManager] Download failed for ${song.id}: ${e.message}")
+                    AppLogger.error("DownloadManager", "Download failed for ${song.id}: ${e.message}", e)
                 } finally {
                     synchronized(metadataLock) {
                         if (activeJobs.remove(song.id, coroutineContext[Job])) {

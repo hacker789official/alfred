@@ -25,6 +25,7 @@ import com.alfred.desktop.ui.components.AlbumContextMenu
 import com.alfred.desktop.ui.components.ArtistContextMenu
 import com.alfred.desktop.ui.components.SongContextMenu
 import com.alfred.desktop.ui.layouts.LayoutUtils
+import com.alfred.desktop.utils.AppLogger
 import com.alfred.desktop.utils.saveImage
 import com.alfred.shared.api.lastfm.LastFmHistoryCache
 import com.alfred.shared.api.lastfm.LastFmListen
@@ -61,13 +62,18 @@ import com.alfred.shared.ui.wrapped.WrappedScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+
+/** Bounds the Last.fm enrichment fetch; local statistics must show even if Last.fm hangs. */
+private const val LASTFM_STATS_TIMEOUT_MS = 15_000L
 
 @Composable
 fun StatsScreen() {
@@ -151,8 +157,19 @@ fun StatsScreen() {
             val lastFm =
                 flow {
                     emit(emptyList<LastFmListen>())
-                    val listens = LastFmHistoryCache.listens(sinceMs, untilMs)
-                    if (listens.isNotEmpty()) emit(listens)
+                    val listens =
+                        try {
+                            withTimeoutOrNull(LASTFM_STATS_TIMEOUT_MS) { LastFmHistoryCache.listens(sinceMs, untilMs) }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: TimeoutCancellationException) {
+                            AppLogger.error("Stats", "Last.fm listens timed out after ${LASTFM_STATS_TIMEOUT_MS}ms; showing local statistics only", e)
+                            null
+                        } catch (e: Exception) {
+                            AppLogger.error("Stats", "Last.fm listens failed; showing local statistics only: ${e.message}", e)
+                            null
+                        }
+                    if (!listens.isNullOrEmpty()) emit(listens)
                 }
             combine(lastFm, BlockedContent.version) { listens, _ -> listens }.collectLatest { listens ->
                 show(withContext(Dispatchers.IO) { HistoryRepository.getStatisticsSnapshot(sinceMs, untilMs, listens) })
@@ -160,6 +177,7 @@ fun StatsScreen() {
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
+            AppLogger.error("Stats", "Failed to load statistics: ${error.message}", error)
             loadFailed = true
             refreshArtistLookups = true
         } finally {

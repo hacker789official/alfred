@@ -1,12 +1,14 @@
-# Alfred 1.0.0
+# Alfred 1.0.1
 
-First release under the Alfred name: a clean-slate rebrand of the Simply Music / Batcave codebase (itself derived from Metrolist), with a new visual identity built around the bat-winged music-note emblem.
+Patch release fixing the playback/download stalls, wrong in-app logo, Listen Together connection error, and failed CI runs reported against 1.0.0.
 
-## Highlights
+## What was fixed
 
-- **New identity:** Alfred master logo across Android adaptive icons, desktop (`.ico`/`.icns`), iOS, Flatpak, and the website. See `branding/BRAND.md`.
-- **Same engine, new name:** Kotlin Multiplatform core (Kotlin 2.5.0, Compose Multiplatform 1.13.0) for Android, Windows, macOS, Linux, and iOS; Media3 on Android, bundled FFmpeg on desktop.
-- **Synced lyrics** with romanization and translation, offline downloads and cache, playlist import, casting (Google Cast / DLNA), Listen Together, Discord Rich Presence, and backup/restore.
+- **Downloads no longer freeze mid-track** (e.g. stuck at ~23%): SABR audio collection now fails after 30s with no chunk instead of waiting forever, each download attempt (resolve + transfer) is bounded to 5 minutes and retried with a refreshed stream URL, and FFmpeg stream-copy/transcode steps are time-bounded. Failures are now written to the app log (`AppLogger`) instead of silent `println`s, so a failed download shows a real error and can be retried.
+- **History and Statistics no longer spin forever:** local history reads time out after 20s, the YouTube history sync after 30s, and the Last.fm enrichment fetch after 15s (local statistics still show if Last.fm is slow). Timeouts are logged and shown as load errors instead of an endless spinner.
+- **Correct Alfred logo everywhere in the app:** the top-left title icon and the desktop window/taskbar/Dock icon previously drew an old generic white vector glyph (`logo_foreground`) tinted with the theme color — that is why the in-app logo looked different from the packaged app icon. They now draw the real bat-winged Alfred mark (`logo.png`, untinted) on desktop and Android; the Android launcher already used the Alfred bitmap foreground on a black background.
+- **Listen Together no longer tries a fake server:** the placeholder `wss://listen.alfred.example/ws` default (and the leftover upstream server name "The Meowery") caused room creation to fail with "Connection error". The default is now unconfigured: Listen Together shows a clear "not configured" state until you add your own `wss://` server in settings, and installs that had saved the old placeholder are migrated automatically.
+- **CI/release pipeline fixed:** the website job no longer tries to deploy to GitHub Pages (which was never enabled — HTTP 404); the site is hosted on Vercel. Workflow concurrency no longer cancels in-flight platform builds (this cancelled the macOS arm64 job), and the release job now publishes only when Android, Windows, macOS (arm64 + x64), and Linux all succeed — no more partial/stale assets. Releases now include `SHA256SUMS` and use these notes.
 
 ## Downloads
 
@@ -19,3 +21,5 @@ First release under the Alfred name: a clean-slate rebrand of the Simply Music /
 ## Upgrade notes
 
 Alfred uses new identifiers (`com.alfred.music` on Android, `com.alfred.AlfredApp` on iOS, `com.alfred.desktop` on desktop/Linux), so it installs alongside — not over — Simply Music/Batcave builds. Export a backup from the old app and restore it in Alfred if you want your library. GPL-3.0; see `LICENSE` and `NOTICE.md`.
+
+Website: https://alfred-one-eosin.vercel.app (hosted on Vercel; binaries are distributed here on GitHub Releases).

@@ -4,7 +4,6 @@ import androidx.compose.runtime.snapshotFlow
 import com.alfred.shared.BuildConfig
 import com.alfred.shared.generated.resources.Res
 import com.alfred.shared.generated.resources.listen_together_location_custom
-import com.alfred.shared.generated.resources.listen_together_location_poland
 import com.alfred.shared.listentogether.network.ApproveJoinPayload
 import com.alfred.shared.listentogether.network.ApproveSuggestionPayload
 import com.alfred.shared.listentogether.network.BufferCompletePayload
@@ -161,7 +160,10 @@ class ListenTogetherManager(
     )
 
     private companion object {
-        const val DEFAULT_SERVER_URL = "wss://listen.alfred.example/ws"
+        // No built-in Listen Together server ships with Alfred. Blank means "not configured":
+        // the user must add their own wss:// server in Settings before rooms can be created.
+        const val DEFAULT_SERVER_URL = ""
+        const val LEGACY_PLACEHOLDER_SERVER_URL = "wss://listen.alfred.example/ws"
         const val MAX_RECONNECT_ATTEMPTS = 5
         const val CONNECT_TIMEOUT_MS = 12_000L
         const val MAX_LOG_ENTRIES = 500
@@ -266,9 +268,13 @@ class ListenTogetherManager(
     val username: StateFlow<String> = _username.asStateFlow()
     private val _serverUrl =
         MutableStateFlow(
-            Settings.shared.listenTogetherServerUrl.takeIf(::isAllowedListenTogetherServerUrl) ?: DEFAULT_SERVER_URL,
+            configuredServerUrl(Settings.shared.listenTogetherServerUrl),
         )
     val serverUrl: StateFlow<String> = _serverUrl.asStateFlow()
+
+    /** True when the user has configured a Listen Together server to connect to. */
+    val isServerConfigured: Boolean
+        get() = _serverUrl.value.isNotBlank() && isAllowedListenTogetherServerUrl(_serverUrl.value)
     private val _isInRoom = MutableStateFlow(false)
     val isInRoom: StateFlow<Boolean> = _isInRoom.asStateFlow()
     private val _roomRequestPending = MutableStateFlow(false)
@@ -441,8 +447,7 @@ class ListenTogetherManager(
         synchronized(participationLock) {
             _servers.value = buildServers()
             if (closed || hasActiveOrPendingRoom || hasPersistedSession) return
-            _serverUrl.value =
-                Settings.shared.listenTogetherServerUrl.takeIf(::isAllowedListenTogetherServerUrl) ?: DEFAULT_SERVER_URL
+            _serverUrl.value = configuredServerUrl(Settings.shared.listenTogetherServerUrl)
             if (!sessionPersistenceEnabled) return
             if (sessionClearedWhileLocked || !Settings.shared.listenTogetherEnabled) {
                 // Clearing the session could not reach it while the credentials were locked.
@@ -477,6 +482,10 @@ class ListenTogetherManager(
     }
 
     fun connect() {
+        if (!isServerConfigured) {
+            log(ListenTogetherLogLevel.WARNING, "Listen Together is not configured: no server URL is set")
+            return
+        }
         if (!Settings.shared.listenTogetherEnabled || !playbackParticipationAllowed || closed || connectJob?.isActive == true ||
             socket != null || (!hasPendingRoomRequest && !hasPersistedSession && !_isInRoom.value)
         ) {
@@ -582,6 +591,11 @@ class ListenTogetherManager(
 
     fun createRoom(overrideUsername: String? = null): Boolean {
         val username = overrideUsername?.trim() ?: _username.value
+        if (!isServerConfigured) {
+            log(ListenTogetherLogLevel.ERROR, "Cannot create a room: no Listen Together server is configured")
+            emitFailure(ListenTogetherText.CONNECTION_FAILED, "No Listen Together server is configured. Add one in Settings.")
+            return false
+        }
         val requestGeneration =
             synchronized(participationLock) {
                 if (!Settings.shared.listenTogetherEnabled) return false
@@ -602,6 +616,11 @@ class ListenTogetherManager(
         overrideUsername: String? = null,
     ): Boolean {
         val username = overrideUsername?.trim() ?: _username.value
+        if (!isServerConfigured) {
+            log(ListenTogetherLogLevel.ERROR, "Cannot join a room: no Listen Together server is configured")
+            emitFailure(ListenTogetherText.CONNECTION_FAILED, "No Listen Together server is configured. Add one in Settings.")
+            return false
+        }
         val requestGeneration =
             synchronized(participationLock) {
                 if (!Settings.shared.listenTogetherEnabled) return false
@@ -855,8 +874,8 @@ class ListenTogetherManager(
     }
 
     fun setServerUrl(value: String) {
-        val normalized = value.trim().ifBlank { DEFAULT_SERVER_URL }
-        if (!isAllowedListenTogetherServerUrl(normalized)) return
+        val normalized = value.trim()
+        if (normalized.isNotBlank() && !isAllowedListenTogetherServerUrl(normalized)) return
         synchronized(participationLock) {
             if (closed || normalized == _serverUrl.value) return
             val session = socket
@@ -1381,7 +1400,7 @@ class ListenTogetherManager(
                 emitFailure(ListenTogetherText.CONNECTION_FAILED)
                 return
             }
-            if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS || _serverUrl.value == DEFAULT_SERVER_URL) {
+            if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS || !isServerConfigured) {
                 if (sessionReconnectRejected) cleanupRoom(clearSession = true)
                 _connectionState.value = ListenTogetherConnectionState.ERROR
                 emitFailure(ListenTogetherText.CONNECTION_FAILED)
@@ -2869,14 +2888,24 @@ class ListenTogetherManager(
 
     private fun buildServers(): List<ListenTogetherServer> {
         val metadata = customServerMetadata()
-        return listOf(ListenTogetherServer("The Meowery", DEFAULT_SERVER_URL, Res.string.listen_together_location_poland, "Nyx")) +
+        return listOf<ListenTogetherServer>() +
             parseSet(Settings.shared.listenTogetherCustomServers)
                 .filter(::isAllowedListenTogetherServerUrl)
-                .filterNot { it == DEFAULT_SERVER_URL }
                 .map { url ->
                     val entry = metadata[url]
                     ListenTogetherServer(entry?.name, url, Res.string.listen_together_location_custom, entry?.operator, isCustom = true)
                 }
+    }
+
+    private fun configuredServerUrl(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isBlank()) return DEFAULT_SERVER_URL
+        // Migrate away the placeholder shipped in earlier Alfred builds; it can never resolve.
+        if (trimmed.equals(LEGACY_PLACEHOLDER_SERVER_URL, ignoreCase = true)) {
+            Settings.shared.listenTogetherServerUrl = DEFAULT_SERVER_URL
+            return DEFAULT_SERVER_URL
+        }
+        return trimmed.takeIf(::isAllowedListenTogetherServerUrl) ?: DEFAULT_SERVER_URL
     }
 
     private fun sanitizeRoomCode(value: String): String = value.filter { it.isLetterOrDigit() }.take(8).uppercase()

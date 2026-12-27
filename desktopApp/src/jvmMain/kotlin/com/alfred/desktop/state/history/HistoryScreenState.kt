@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import com.alfred.desktop.history.HistoryEntry
 import com.alfred.desktop.history.HistoryRepository
 import com.alfred.desktop.state.playback.PlayerState
+import com.alfred.desktop.utils.AppLogger
 import com.alfred.shared.model.HistoryEntryUi
 import com.alfred.shared.model.HistorySortMode
 import com.alfred.shared.model.SortDirection
@@ -14,11 +15,19 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+
+/** Bounds a history DB read so a stuck init/query surfaces an error instead of an endless spinner. */
+private const val HISTORY_READ_TIMEOUT_MS = 20_000L
+
+/** Bounds the post-load YouTube history sync; local history is already shown by then. */
+private const val HISTORY_SYNC_TIMEOUT_MS = 30_000L
 
 class HistoryScreenState(
     private val readPage: suspend (
@@ -77,26 +86,42 @@ class HistoryScreenState(
                 loadFailed = false
                 deletionFailed = false
                 try {
-                    val local = withContext(Dispatchers.IO) { readPage(pageSize, 0, query, mode, direction) }
+                    val local =
+                        withContext(Dispatchers.IO) {
+                            withTimeout(HISTORY_READ_TIMEOUT_MS) { readPage(pageSize, 0, query, mode, direction) }
+                        }
                     loadedFilter = Triple(query, mode, direction)
                     entries = local
                     hasMore = local.size == pageSize
                     reconcileSelection(query)
                 } catch (e: CancellationException) {
                     throw e
-                } catch (_: Exception) {
+                } catch (e: TimeoutCancellationException) {
+                    AppLogger.error("History", "Timed out loading local history after ${HISTORY_READ_TIMEOUT_MS}ms", e)
+                    loadFailed = true
+                    return@launch
+                } catch (e: Exception) {
+                    AppLogger.error("History", "Failed to load local history: ${e.message}", e)
                     loadFailed = true
                     return@launch
                 } finally {
-                    if (currentCoroutineContext().isActive) isLoading = false
+                    // Clear the spinner when this load finishes/times out. If a newer
+                    // load has already replaced loadJob, it owns the spinner state.
+                    if (loadJob === currentCoroutineContext()[Job]) isLoading = false
                 }
                 val synced =
                     try {
-                        if (!withContext(Dispatchers.IO) { syncHistory() }) return@launch
-                        withContext(Dispatchers.IO) { readPage(pageSize, 0, query, mode, direction) }
+                        if (!withContext(Dispatchers.IO) { withTimeout(HISTORY_SYNC_TIMEOUT_MS) { syncHistory() } }) return@launch
+                        withContext(Dispatchers.IO) {
+                            withTimeout(HISTORY_READ_TIMEOUT_MS) { readPage(pageSize, 0, query, mode, direction) }
+                        }
                     } catch (e: CancellationException) {
                         throw e
-                    } catch (_: Exception) {
+                    } catch (e: TimeoutCancellationException) {
+                        AppLogger.error("History", "YouTube history sync timed out after ${HISTORY_SYNC_TIMEOUT_MS}ms; keeping local history", e)
+                        return@launch
+                    } catch (e: Exception) {
+                        AppLogger.error("History", "YouTube history sync failed; keeping local history: ${e.message}", e)
                         return@launch
                     }
                 pageJob?.cancel()

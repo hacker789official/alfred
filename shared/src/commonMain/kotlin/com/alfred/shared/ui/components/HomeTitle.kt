@@ -42,7 +42,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.alfred.shared.generated.resources.Res
 import com.alfred.shared.generated.resources.app_name
-import com.alfred.shared.generated.resources.logo_foreground
+import com.alfred.shared.generated.resources.logo
 import com.alfred.shared.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.delay
 import kotlinx.datetime.DateTimeUnit
@@ -138,7 +138,9 @@ private fun SeasonalLogo(
     season: HolidaySeason?,
     modifier: Modifier,
 ) {
-    val logo = painterResource(Res.drawable.logo_foreground)
+    // The real Alfred mark (bat-winged music note), drawn untinted so it matches the
+    // launcher/desktop icons. The old logo_foreground vector was a generic glyph.
+    val logo = painterResource(Res.drawable.logo)
     val colorScheme = MaterialTheme.colorScheme
     val tint = colorScheme.primary
     val onDark = LocalContentColor.current.luminance() > 0.5f
@@ -161,7 +163,7 @@ private fun SeasonalLogo(
             HolidaySeason.NEW_YEAR -> drawFireworks(progress.value, sparks)
             null -> Unit
         }
-        with(logo) { draw(size, colorFilter = ColorFilter.tint(tint)) }
+        with(logo) { draw(size) }
         if (season == HolidaySeason.CHRISTMAS) drawHat(hat)
     }
 }

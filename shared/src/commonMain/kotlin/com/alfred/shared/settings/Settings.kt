@@ -1698,7 +1698,10 @@ class Settings(
                 )
         private val backupExcludedKeys = nonPortableKeys - backupCredentialKeys
         private const val PORTABLE_SETTINGS_VERSION = 1
-        const val DEFAULT_LISTEN_TOGETHER_SERVER_URL = "wss://listen.alfred.example/ws"
+        // Blank = no Listen Together server configured. Alfred ships no built-in room server;
+        // users add their own wss:// server in Settings. The manager migrates the old
+        // wss://listen.alfred.example/ws placeholder to blank on startup.
+        const val DEFAULT_LISTEN_TOGETHER_SERVER_URL = ""
         const val DEFAULT_FARADAY_PLAYER_CONFIG_URL =
             "https://raw.githubusercontent.com/MetrolistGroup/faraday/master/registry/player_configs.json"
 

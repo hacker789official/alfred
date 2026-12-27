@@ -10,7 +10,59 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlin.math.abs
+
+/** Max time to wait for the next SABR chunk before treating the download as stalled. */
+internal const val SABR_CHUNK_STALL_TIMEOUT_MS = 30_000L
+
+/**
+ * Collects [upstream], failing with [IncompleteAudioDownloadException] if no element
+ * arrives within [timeoutMs]. A SABR stream can stall without completing its Flow
+ * (no chunk, no error); without this bound the download freezes forever at a partial
+ * percentage instead of failing and retrying.
+ */
+internal suspend fun <T> Flow<T>.collectWithStallTimeout(
+    timeoutMs: Long,
+    stallMessage: () -> String,
+    action: suspend (T) -> Unit,
+) = coroutineScope {
+    val channel = Channel<T>(Channel.UNLIMITED)
+    val producer =
+        launch {
+            try {
+                collect { channel.trySend(it) }
+                channel.close()
+            } catch (t: kotlinx.coroutines.CancellationException) {
+                channel.cancel(t)
+                throw t
+            } catch (t: Throwable) {
+                channel.close(t)
+            }
+        }
+    try {
+        while (true) {
+            val result =
+                try {
+                    withTimeout(timeoutMs) { channel.receiveCatching() }
+                } catch (timeout: TimeoutCancellationException) {
+                    throw IncompleteAudioDownloadException(stallMessage())
+                }
+            if (result.isClosed) {
+                result.exceptionOrNull()?.let { throw it }
+                break
+            }
+            action(result.getOrThrow())
+            currentCoroutineContext().ensureActive()
+        }
+    } finally {
+        producer.cancel()
+    }
+}
 
 @OptIn(ExperimentalSabrApi::class)
 internal suspend fun fetchSabrAudio(
@@ -52,7 +104,10 @@ internal suspend fun collectSabrAudio(
     }
     var written = 0L
     var endMs = 0L
-    chunks.collect { chunk ->
+    chunks.collectWithStallTimeout(
+        SABR_CHUNK_STALL_TIMEOUT_MS,
+        { "SABR audio stalled: no chunk received within ${SABR_CHUNK_STALL_TIMEOUT_MS}ms at $written bytes" },
+    ) { chunk ->
         currentCoroutineContext().ensureActive()
         awaitReady()
         if (chunk.startRange != written || chunk.endRangeExclusive > minOf(contentLength ?: maxBytes, maxBytes)) {

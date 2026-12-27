@@ -1099,6 +1099,9 @@ class ListenTogetherManagerLifecycleTest {
                 sessionPersistenceEnabled = false,
             )
         try {
+            // No built-in server ships with Alfred; opt into a loopback URL so the
+            // participation guards (not the not-configured guard) are what is tested.
+            manager.setServerUrl("wss://127.0.0.1:9/ws")
             manager.setUsername("kept")
             assertTrue(manager.setPlaybackParticipationAllowed(false))
             assertFalse(manager.createRoom("ignored-create"))
@@ -1220,7 +1223,7 @@ class ListenTogetherManagerLifecycleTest {
     fun `terminal error cleans up room state and clears persisted session`() {
         runBlocking {
             Settings.shared.listenTogetherDesktopSession =
-                "token\n---\nROOM\n---\nuser\n---\ntrue\n---\n123\n---\nwss://listen.alfred.example/ws"
+                "token\n---\nROOM\n---\nuser\n---\ntrue\n---\n123\n---\nwss://listen-together.invalid/ws"
             val callerJob = Job()
             val callerScope = CoroutineScope(callerJob + Dispatchers.Unconfined)
             val client = HttpClient(MockEngine { error("No request expected") })
@@ -1796,6 +1799,9 @@ class ListenTogetherManagerLifecycleTest {
                     snapshotFlow { Settings.shared.listenTogetherDesktopSession }.first { it.isNotBlank() }
                 }
 
+                // The restored manager reads its URL from Settings at construction
+                // (the old fake default no longer exists), so set it there first.
+                Settings.shared.listenTogetherServerUrl = "wss://127.0.0.1:${server.port()}/ws"
                 val restored =
                     handoffManager(
                         callerScope,
@@ -1844,6 +1850,7 @@ class ListenTogetherManagerLifecycleTest {
                 oldManager.close()
                 withTimeout(5_000L.milliseconds) { server.transportDisconnects.first { it == 1 } }
 
+                Settings.shared.listenTogetherServerUrl = "wss://127.0.0.1:${server.port()}/ws"
                 val restored =
                     handoffManager(
                         callerScope,
@@ -1894,6 +1901,7 @@ class ListenTogetherManagerLifecycleTest {
                     reconnectDelayMillis = 60_000L,
                 )
             try {
+                manager.setServerUrl("wss://127.0.0.1:9/ws")
                 val firstRetry =
                     async(start = CoroutineStart.UNDISPATCHED) {
                         manager.events.first { it is ListenTogetherEvent.Reconnecting }
@@ -2016,6 +2024,7 @@ class ListenTogetherManagerLifecycleTest {
                     reconnectDelayMillis = 60_000L,
                 )
             try {
+                manager.setServerUrl("wss://127.0.0.1:9/ws")
                 val retries =
                     async(start = CoroutineStart.UNDISPATCHED) {
                         manager.events

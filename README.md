@@ -44,6 +44,22 @@ Binaries are published through **GitHub Releases**. Vercel hosts only the landin
 - **Import and sync.** Playlist import (including Amazon Music import code under `shared/.../amazonmusicimport/`), backup/restore, and optional Last.fm scrobbling (`lastfm.properties`).
 - **Localized.** 62 `values-*` resource folders under `shared/src/commonMain/composeResources/` plus Android resources. English is the source language; see `docs/translation-attribution.md` before adding a locale.
 
+## Screenshots
+
+Captured from a local desktop run of Alfred 1.0.1 under a virtual display (Xvfb) as part of the 1.0.1 regression smoke-checks. These verify the Home, Library, History, Statistics, and Listen Together screens load and render correctly; they are not a claim that network playback succeeded in that sandbox.
+
+| Home | Library |
+| --- | --- |
+| ![Alfred Home with speed dial and content cards](screenshots/desktop-home.png) | ![Alfred Library with playlists, liked, downloaded, and cached sections](screenshots/desktop-library.png) |
+
+| History | Statistics |
+| --- | --- |
+| ![Alfred History showing the empty-history state](screenshots/desktop-history.png) | ![Alfred Statistics showing the empty-statistics state](screenshots/desktop-statistics.png) |
+
+| Listen Together |
+| --- |
+| ![Alfred Listen Together showing the not-configured state](screenshots/desktop-listen-together.png) |
+
 ## Architecture
 
 ```
@@ -61,11 +77,12 @@ alfred/
 ├── packaging/         release.json, Homebrew, Winget, AUR, Nix, Windows installer templates
 ├── flatpak/ aur/      Linux desktop integration (app id com.alfred.desktop)
 ├── website/           Static landing page (Vercel / GitHub Pages)
+├── screenshots/       Desktop smoke-check screenshots used in this README
 ├── scripts/           Build, packaging, icon, and check scripts (+ Python tests)
 └── docs/              Developer documentation — start with docs/development.md
 ```
 
-Kotlin targets in `shared` are `androidTarget`, `jvm("desktop")`, `iosArm64()`, and `iosSimulatorArm64()`, with shared `jvmSharedMain` / `skikoMain` source sets. Versions are pinned in `gradle/libs.versions.toml` (Kotlin 2.5.0, Compose Multiplatform 1.13.0, Media3 1.12.0-rc02, Android Gradle Plugin 9.5.3, NDK 30.0.16248370) and the Gradle wrapper is 9.9.4. The app version lives in `gradle.properties` as `appVersion` (currently `1.0.0`).
+Kotlin targets in `shared` are `androidTarget`, `jvm("desktop")`, `iosArm64()`, and `iosSimulatorArm64()`, with shared `jvmSharedMain` / `skikoMain` source sets. Versions are pinned in `gradle/libs.versions.toml` (Kotlin 2.5.0, Compose Multiplatform 1.13.0, Media3 1.12.0-rc02, Android Gradle Plugin 9.5.3, NDK 30.0.16248370) and the Gradle wrapper is 9.9.4. The app version lives in `gradle.properties` as `appVersion` (currently `1.0.1`).
 
 ## Quick start
 
@@ -73,7 +90,7 @@ Kotlin targets in `shared` are `androidTarget`, `jvm("desktop")`, `iosArm64()`, 
 
 - **JDK 25** (Temurin 25.0.5.1 or newer). The root build enforces Java 25 exactly:
   `require(Runtime.version().feature() == 25 …)`. Older JDKs fail configuration on purpose.
-- **Android:** SDK Platform 37.2 (per `docs/development.md`), NDK `30.0.16248370`, CMake 4.1.2. On Linux/macOS, `./scripts/deps.sh` provisions Temurin 25 and the Android SDK; it refuses Windows — install manually there.
+- **Android:** SDK Platform 37.2 (per `docs/development.md`), NDK `30.0.16248370`, CMake `4.1.2`. On Linux/macOS, `./scripts/deps.sh` provisions Temurin 25 and the Android SDK; it refuses Windows — install manually there.
 - **Desktop (Linux):** system WebKitGTK libraries for the embedded login views.
 - **iOS:** macOS with Xcode 27.1+ and an installed iOS Simulator runtime. iOS targets cannot be built on Linux.
 
@@ -98,7 +115,7 @@ The `Makefile` wraps the common commands: `make build`, `make run`, `make androi
 
 ```bash
 ./gradlew test                                        # all unit tests (Makefile: make test)
-./gradlew :shared:desktopTest :desktopApp:test        # desktop + shared (make test-desktop)
+./gradlew :shared:desktopTest :desktopApp:jvmTest     # desktop + shared (make test-desktop)
 ./gradlew :androidApp:testStandardDebugUnitTest :shared:testAndroidHostTest
 ./gradlew :shared:iosSimulatorArm64Test               # macOS only
 ./gradlew ktlintCheck                                 # make lint  (make format to auto-fix)

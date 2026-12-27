@@ -66,12 +66,10 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toArgb
@@ -87,7 +85,6 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberWindowState
 import coil3.compose.setSingletonImageLoaderFactory
 import com.materialkolor.ktx.isLight
-import com.materialkolor.utils.ColorUtils
 import com.alfred.desktop.backup.DesktopAutomaticBackupScheduler
 import com.alfred.desktop.backup.DesktopBackupRestoreManager
 import com.alfred.desktop.crash.DesktopCrashRecovery
@@ -205,7 +202,7 @@ import com.alfred.shared.generated.resources.desktop_platform_unsupported
 import com.alfred.shared.generated.resources.lastfm_session_expired_description
 import com.alfred.shared.generated.resources.lastfm_session_expired_title
 import com.alfred.shared.generated.resources.learn_more
-import com.alfred.shared.generated.resources.logo_foreground
+import com.alfred.shared.generated.resources.logo
 import com.alfred.shared.generated.resources.ok
 import com.alfred.shared.generated.resources.play
 import com.alfred.shared.generated.resources.playback_error
@@ -1019,43 +1016,17 @@ private fun exitOnOmarchy(): Nothing {
     exitProcess(1)
 }
 
-// Taskbars and the Dock show through translucent icon pixels, so the gradient blends toward white and black instead of fading.
-private fun iconGradient(
-    iconColor: Color,
-    start: Offset,
-    end: Offset,
-): Brush =
-    Brush.linearGradient(
-        colors = listOf(lerp(iconColor, Color.White, 0.15f), iconColor, lerp(iconColor, Color.Black, 0.25f)),
-        start = start,
-        end = end,
-    )
-
 private fun DrawScope.drawIconLogo(
     logoPainter: Painter,
-    iconColor: Color,
     contentTopLeft: Offset,
     contentSize: Size,
 ) {
-    // The logo vector carries its own padding, so drawing it at full size matches the Android launcher glyph.
+    // Draw the real Alfred artwork untinted so the window/taskbar icon matches the
+    // packaged app icon (logo.ico/logo.icns/logo.png). The previous implementation
+    // tinted the old logo_foreground vector glyph, which looked like a different logo.
     with(logoPainter) {
         translate(contentTopLeft.x, contentTopLeft.y) {
-            draw(
-                contentSize,
-                colorFilter =
-                    ColorFilter.tint(
-                        color =
-                            if (ColorUtils.calculateLuminance(iconColor.toArgb()) > 0.4) {
-                                Color(
-                                    red = iconColor.red * (32f / 255f),
-                                    green = iconColor.green * (32f / 255f),
-                                    blue = iconColor.blue * (32f / 255f),
-                                )
-                            } else {
-                                Color.White
-                            },
-                    ),
-            )
+            draw(contentSize)
         }
     }
 }
@@ -1518,7 +1489,7 @@ private fun runDesktopApp(args: Array<String>) {
             UiState.isNativeFullscreen = windowState.placement == WindowPlacement.Fullscreen
         }
 
-        val logoPainter = painterResource(Res.drawable.logo_foreground)
+        val logoPainter = painterResource(Res.drawable.logo)
         val iconColor =
             UiState.seedColor
 
@@ -1528,12 +1499,9 @@ private fun runDesktopApp(args: Array<String>) {
                     override val intrinsicSize: Size = Size(256f, 256f)
 
                     override fun DrawScope.onDraw() {
-                        drawCircle(
-                            brush = iconGradient(iconColor, Offset.Zero, Offset(size.width, size.height)),
-                            radius = size.minDimension / 2,
-                            center = center,
-                        )
-                        drawIconLogo(logoPainter, iconColor, Offset.Zero, size)
+                        // Black disc behind the transparent Alfred mark (matches packaging).
+                        drawCircle(color = Color.Black, radius = size.minDimension / 2, center = center)
+                        drawIconLogo(logoPainter, Offset.Zero, size)
                     }
                 }
             }
@@ -1551,18 +1519,8 @@ private fun runDesktopApp(args: Array<String>) {
                             val inset = size.minDimension * 0.1f
                             val contentTopLeft = Offset(inset, inset)
                             val contentSize = Size(size.width - inset * 2, size.height - inset * 2)
-                            drawRoundRect(
-                                brush =
-                                    iconGradient(
-                                        iconColor,
-                                        contentTopLeft,
-                                        contentTopLeft + Offset(contentSize.width, contentSize.height),
-                                    ),
-                                topLeft = contentTopLeft,
-                                size = contentSize,
-                                cornerRadius = CornerRadius(contentSize.minDimension * 0.22f),
-                            )
-                            drawIconLogo(logoPainter, iconColor, contentTopLeft, contentSize)
+                            drawRoundRect(color = Color.Black, topLeft = contentTopLeft, size = contentSize, cornerRadius = CornerRadius(contentSize.minDimension * 0.22f))
+                            drawIconLogo(logoPainter, contentTopLeft, contentSize)
                         }
                     }
                 }

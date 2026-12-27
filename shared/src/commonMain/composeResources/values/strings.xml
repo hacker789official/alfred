@@ -3491,7 +3491,9 @@
     <!-- Translators: Supporting text beneath the sync volume option in the Listen Together. -->
     <string name="listen_together_sync_volume_desc">Guests follow the host volume level</string>
     <!-- Translators: Message explaining not configured in the Listen Together. -->
-    <string name="listen_together_not_configured">Listen Together is not configured. Set the server URL in Settings, under Integrations, then Listen Together.</string>
+    <string name="listen_together_not_configured">Alfred has no built-in Listen Together server. Add your own wss:// server in Settings, under Integrations, then Listen Together, to create or join rooms.</string>
+    <!-- Translators: Short label shown when no Listen Together server is configured. -->
+    <string name="listen_together_not_configured_short">Not configured</string>
     <!-- Translators: Label for room created in the Listen Together. %1$s is the room code. -->
     <string name="listen_together_room_created">Room created: %1$s</string>
     <!-- Translators: Label for invalid room code in the Listen Together. -->

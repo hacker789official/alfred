@@ -10,7 +10,10 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel an in-flight platform build just because a newer push landed:
+  # that cancelled the macOS arm64 matrix job in runs 52086968256/52092760565.
+  # Queued runs wait their turn instead (cancel-in-progress: false).
+  cancel-in-progress: false
 
 env:
   # The Gradle files expect extra prebuilt audio files when CI=true. "false" makes them use the public downloads.
@@ -157,8 +160,10 @@ jobs:
   release:
     name: Publish downloads
     needs: [android, windows, macos, linux]
-    # Publishes whatever built successfully, even if one platform failed.
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    # Publish only when every platform job succeeded. The previous
+    # `!cancelled()` condition published partial/stale assets (e.g. an old
+    # macOS arm64 DMG) after a matrix job was cancelled.
+    if: ${{ success() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -176,28 +181,26 @@ jobs:
           version=$(sed -nE 's/^appVersion=(.+)$/\1/p' gradle.properties)
           ls out/* >/dev/null
           gh release view "v$version" >/dev/null 2>&1 ||
-            gh release create "v$version" --title "Alfred $version" --notes "Alfred $version" --target "$GITHUB_SHA"
+            gh release create "v$version" --title "Alfred $version" --notes-file RELEASE_NOTES.md --target "$GITHUB_SHA"
+          # Keep the published notes in sync with the repo on updates too.
+          gh release edit "v$version" --title "Alfred $version" --notes-file RELEASE_NOTES.md
           gh release upload "v$version" out/* --clobber
+          { cd out && sha256sum * > SHA256SUMS; }
+          gh release upload "v$version" out/SHA256SUMS --clobber
 
   website:
-    name: Publish website
+    # The public website is hosted on Vercel (alfred-one-eosin.vercel.app),
+    # which auto-deploys from this repo. GitHub Pages was never enabled, so
+    # actions/deploy-pages failed with HTTP 404 ("Ensure GitHub Pages has
+    # been enabled") in runs 52086968256/52092760565. This job now only
+    # validates that website/ is well-formed; it must never block a release.
+    name: Validate website (hosted on Vercel)
     runs-on: ubuntu-24.04
     if: github.ref == 'refs/heads/main'
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - *checkout
-      - name: Fill in this repository and version
+      - name: Check website assets exist
         run: |
-          export VERSION=$(sed -nE 's/^appVersion=(.+)$/\1/p' gradle.properties)
-          perl -pi -e 's{__REPO__}{$ENV{GITHUB_REPOSITORY}}g; s{^(\s*version: )"[^"]*"}{$1"$ENV{VERSION}"}' website/index.html
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: website
-      - id: deploy
-        uses: actions/deploy-pages@v4
+          test -f website/index.html
+          grep -q '<html' website/index.html
+          echo "Website is deployed by Vercel from the website/ directory; GitHub Pages is not used."
