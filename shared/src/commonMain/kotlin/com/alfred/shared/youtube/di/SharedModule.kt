@@ -24,6 +24,7 @@ import com.alfred.shared.state.GlobalYouTube
 import com.alfred.shared.youtube.logging.AlfredInnerTubeLogger
 import com.alfred.shared.youtube.lyrics.InnerTubeLyricsApi
 import com.alfred.shared.youtube.playback.DefaultStreamResolver
+import com.alfred.shared.youtube.playback.NewPipeAudioStreamResolver
 import com.alfred.shared.youtube.playback.LocalAudioSource
 import com.alfred.shared.youtube.playback.AlfredPlayerConfigRepository
 import com.alfred.shared.youtube.playback.PlatformTokenProvider
@@ -80,6 +81,7 @@ val sharedModule =
                 playerConfigRefresh = { get<YouTubeCipherService>().refreshAfterStreamRejection() },
                 musicVideoResolver = get(),
                 localAudioSource = getOrNull<LocalAudioSource>(),
+                newPipeFallbackResolver = NewPipeAudioStreamResolver(),
             )
         }
 

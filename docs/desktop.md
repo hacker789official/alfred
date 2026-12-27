@@ -295,7 +295,7 @@ A useful report also includes the app version, the song's YouTube Music URL, the
 
 ## Updates and restore
 
-Desktop checks the public Alfred release list and keeps cached notes after failures. Registered Windows installations can download and verify stable installers, and on x64 the nightly installer. Portable installations, other systems and other prereleases open the release page.
+Desktop checks the public Alfred release list and keeps cached notes after failures. Registered Windows installations download and verify the versioned stable installer before launching a silent in-place update; x64 installations can do the same with the nightly installer. Portable installations, other systems and other prereleases open the release page.
 
 Restore accepts `.zip` and `.backup` with the same validation. Preserve original databases, sidecars and settings until installation succeeds or rollback completes. Failed restart-helper launch disarms restore and reports the error. Use disposable profiles for recovery checks.
 

@@ -42,7 +42,8 @@ object DesktopUpdateManager {
     private const val API_BASE = "https://api.github.com/repos/hacker789official/alfred"
     internal const val RELEASES_URL = "$API_BASE/releases?per_page=50"
     private const val REGISTRY_PATH = "Software\\Alfred\\Desktop"
-    private const val MAX_MANAGER_BYTES = 128L * 1024 * 1024
+    private const val INNO_UNINSTALL_REGISTRY_PATH = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\AlfredDesktop_is1"
+    private const val MAX_INSTALLER_BYTES = 512L * 1024 * 1024
 
     private val client = sharedOkHttpClient
     private val json = Json { ignoreUnknownKeys = true }
@@ -141,10 +142,7 @@ object DesktopUpdateManager {
         activeDownload?.cancel()
     }
 
-    /**
-     * Installs the release under [tag]. The nightly tag is rebuilt in place, so a nightly needs [installerDigest] to
-     * bind the download to the installer that was offered.
-     */
+    /** Downloads and verifies the release installer before launching it against the registered install directory. */
     suspend fun downloadAndLaunch(
         tag: String,
         installerDigest: String?,
@@ -157,17 +155,16 @@ object DesktopUpdateManager {
                 val release = getRelease("$API_BASE/releases/tags/$tag")
                 val errorMsg = getString(Res.string.update_not_published_stable)
                 check(release.tagName == tag && release.canInstall(registeredInstallation = true)) { errorMsg }
-                val asset = checkNotNull(release.installer) { "Release $tag does not contain an installer" }
+                val asset = checkNotNull(release.installer) { "Release $tag does not contain a Windows installer" }
                 check(installerDigest != null || !release.isNightly) { "The offered nightly installer has no digest" }
                 check(installerDigest == null || asset.digest == installerDigest) { "Release $tag changed after it was offered" }
-                check(asset.state == "uploaded") { "The update manager is not ready" }
-                check(asset.size in 1..MAX_MANAGER_BYTES) { "The update manager has an invalid size" }
+                check(asset.state == "uploaded") { "The installer is not ready" }
+                check(asset.size in 1..MAX_INSTALLER_BYTES) { "The installer has an invalid size" }
                 val expectedDigest = parseGitHubSHA256(asset.digest)
 
-                val managerDirectory = root.resolve("manager")
-                Files.createDirectories(managerDirectory)
-                val partial = managerDirectory.resolve("AlfredManager.new.exe")
-                val destination = managerDirectory.resolve("AlfredManager.exe")
+                val tempDirectory = Files.createTempDirectory("alfred-update-")
+                val partial = tempDirectory.resolve("AlfredSetup.new.exe")
+                val destination = tempDirectory.resolve("AlfredSetup.exe")
                 Files.deleteIfExists(partial)
                 try {
                     download(asset, partial, expectedDigest)
@@ -183,12 +180,9 @@ object DesktopUpdateManager {
 
                 currentCoroutineContext().ensureActive()
                 withContext(NonCancellable) {
-                    ProcessBuilder(
-                        destination.toString(),
-                        "update",
-                        "--pid",
-                        ProcessHandle.current().pid().toString(),
-                    ).directory(managerDirectory.toFile()).start()
+                    ProcessBuilder(listOf(destination.toString()) + updateInstallerArguments(root, tempDirectory.resolve("setup.log")))
+                        .directory(tempDirectory.toFile())
+                        .start()
                     onLaunched()
                 }
                 Unit
@@ -229,9 +223,9 @@ object DesktopUpdateManager {
         try {
             currentCoroutineContext().ensureActive()
             call.execute().use { response ->
-                check(response.isSuccessful) { "Manager download returned ${response.code}" }
+                check(response.isSuccessful) { "Installer download returned ${response.code}" }
                 val body = checkNotNull(response.body)
-                check(body.contentLength() < 0 || body.contentLength() == asset.size) { "Manager download size mismatch" }
+                check(body.contentLength() < 0 || body.contentLength() == asset.size) { "Installer download size mismatch" }
                 body.byteStream().buffered().use { input ->
                     Files.newOutputStream(destination).buffered().use { output ->
                         copyVerifiedUpdate(input, output, asset.size, expectedDigest) { mutableDownloadProgress.value = it }
@@ -246,26 +240,24 @@ object DesktopUpdateManager {
     private fun installationRoot(): DesktopInstallation? =
         runCatching {
             if (!OsUtil.isWindows) return null
-            if (!Advapi32Util.registryKeyExists(WinReg.HKEY_CURRENT_USER, REGISTRY_PATH)) return null
-            val root =
-                Path.of(
-                    Advapi32Util.registryGetStringValue(
-                        WinReg.HKEY_CURRENT_USER,
-                        REGISTRY_PATH,
-                        "InstallLocation",
-                    ),
-                )
-            val registeredVersion =
-                Advapi32Util.registryGetStringValue(
-                    WinReg.HKEY_CURRENT_USER,
-                    REGISTRY_PATH,
-                    "Version",
-                )
-            val marker = json.decodeFromString<DesktopInstallMarker>(Files.readString(root.resolve("manager/install.json")))
-            check(marker.schema == 1 && marker.appId == "com.alfred.desktop" && marker.version == registeredVersion) {
-                "Alfred installation metadata is invalid"
+            val registeredRoot =
+                registryString(REGISTRY_PATH, "InstallLocation")
+                    ?: registryString(INNO_UNINSTALL_REGISTRY_PATH, "Inno Setup: App Path")
+                    ?: registryString(INNO_UNINSTALL_REGISTRY_PATH, "InstallLocation")
+                    ?: return null
+            val registeredVersion = registryString(REGISTRY_PATH, "Version")
+            val root = Path.of(registeredRoot)
+            val markerPath = root.resolve("manager/install.json")
+            if (Files.isRegularFile(markerPath)) {
+                val marker = json.decodeFromString<DesktopInstallMarker>(Files.readString(markerPath))
+                check(
+                    marker.schema == 1 && marker.appId == "com.alfred.desktop" &&
+                        (registeredVersion == null || marker.version == registeredVersion),
+                ) {
+                    "Alfred installation metadata is invalid"
+                }
             }
-            check(Files.isRegularFile(root.resolve("app/Alfred.exe"))) { "Alfred installation is incomplete" }
+            check(windowsInstallExecutable(root) != null) { "Alfred installation is incomplete" }
             check(
                 isRunningRegisteredDesktop(
                     root,
@@ -278,8 +270,16 @@ object DesktopUpdateManager {
             ) {
                 "The running application is not the registered installation"
             }
-            DesktopInstallation(root, registeredVersion)
+            DesktopInstallation(root)
         }.getOrNull()
+
+    private fun registryString(
+        key: String,
+        value: String,
+    ): String? =
+        runCatching { Advapi32Util.registryGetStringValue(WinReg.HKEY_CURRENT_USER, key, value) }
+            .getOrNull()
+            ?.takeIf { it.isNotBlank() }
 }
 
 @Serializable
@@ -321,7 +321,7 @@ data class GitHubDesktopRelease(
             // Nightlies publish only an x64 installer, under a fixed name like their other assets.
             val name =
                 when {
-                    !isNightly -> windowsInstallerName(version)
+                    !isNightly -> windowsInstallerName(version, desktopArchitecture())
                     desktopArchitecture() == "x64" -> NIGHTLY_WINDOWS_INSTALLER
                     else -> return null
                 }
@@ -369,13 +369,33 @@ internal fun isNewerDesktopVersion(
 
 private data class DesktopInstallation(
     val root: Path,
-    val version: String,
 )
+
+internal fun windowsInstallExecutable(root: Path): Path? =
+    listOf(root.resolve("Alfred.exe"), root.resolve("app/Alfred.exe")).firstOrNull(Files::isRegularFile)
 
 internal fun isRunningRegisteredDesktop(
     root: Path,
     command: String?,
-): Boolean = command != null && runCatching { Files.isSameFile(root.resolve("app/Alfred.exe"), Path.of(command)) }.getOrDefault(false)
+): Boolean =
+    command != null &&
+        runCatching {
+            windowsInstallExecutable(root)?.let { Files.isSameFile(it, Path.of(command)) } == true
+        }.getOrDefault(false)
+
+internal fun updateInstallerArguments(
+    installRoot: Path,
+    logFile: Path,
+): List<String> =
+    listOf(
+        "/VERYSILENT",
+        "/SUPPRESSMSGBOXES",
+        "/NORESTART",
+        "/CLOSEAPPLICATIONS",
+        "/NORESTARTAPPLICATIONS",
+        "/DIR=${installRoot.toAbsolutePath()}",
+        "/LOG=${logFile.toAbsolutePath()}",
+    )
 
 internal suspend fun copyVerifiedUpdate(
     input: InputStream,
@@ -393,15 +413,15 @@ internal suspend fun copyVerifiedUpdate(
         currentCoroutineContext().ensureActive()
         val count = input.read(buffer)
         if (count < 0) break
-        check(downloaded + count <= expectedSize) { "Manager download exceeded its expected size" }
+        check(downloaded + count <= expectedSize) { "Installer download exceeded its expected size" }
         output.write(buffer, 0, count)
         digest.update(buffer, 0, count)
         downloaded += count
         onProgress(((downloaded * 100) / expectedSize).toInt())
     }
     currentCoroutineContext().ensureActive()
-    check(downloaded == expectedSize) { "Manager download was incomplete" }
-    check(MessageDigest.isEqual(digest.digest(), expectedDigest)) { "Manager SHA-256 verification failed" }
+    check(downloaded == expectedSize) { "Installer download was incomplete" }
+    check(MessageDigest.isEqual(digest.digest(), expectedDigest)) { "Installer SHA-256 verification failed" }
 }
 
 internal fun desktopUpdateCheckIsDue(
@@ -411,8 +431,11 @@ internal fun desktopUpdateCheckIsDue(
 
 private const val NIGHTLY_WINDOWS_INSTALLER = "Alfred-Installer-windows-x64.exe"
 
-// Each manager installs only its own architecture's portable ZIP, so updates keep the installed architecture.
-private fun windowsInstallerName(version: String): String = "alfred-installer-windows-${desktopArchitecture()}-$version.exe"
+// Each installer targets its own architecture, so updates keep the installed architecture.
+internal fun windowsInstallerName(
+    version: String,
+    architecture: String,
+): String = "alfred-installer-windows-$architecture-$version.exe"
 
 private fun desktopArchitecture(): String =
     when (System.getProperty("os.arch").lowercase()) {

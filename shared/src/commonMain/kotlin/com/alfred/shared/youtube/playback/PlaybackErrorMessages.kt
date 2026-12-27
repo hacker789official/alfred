@@ -183,9 +183,16 @@ object PlaybackErrorMessages {
                 sabrFailureKind(error.kind)
             }
 
+            is NewPipeStreamResolutionException -> {
+                error.message?.takeIf { it.isNotBlank() } ?: "NewPipeExtractor failed without a diagnostic message."
+            }
+
             is StreamResolveException -> {
                 buildString {
                     append(streamResolveReason(error.reason))
+                    error.message?.takeIf { it.startsWith("Both InnerTubeX and NewPipeExtractor failed.") }?.let {
+                        append(" ").append(it)
+                    }
                     error.diagnostics?.attempts?.takeIf { it.isNotEmpty() }?.let { attempts ->
                         append(" Client attempts: ")
                         append(

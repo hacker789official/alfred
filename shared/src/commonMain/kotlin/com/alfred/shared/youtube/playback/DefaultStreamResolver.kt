@@ -79,6 +79,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /** Whether automatic playback may start with the tokenless visionOS client on this platform. */
 internal expect val playbackStartsTokenless: Boolean
+internal expect val newPipeFallbackSupported: Boolean
 
 /**
  * Whether automatic audio starts with the tokenless client. That client is anonymous, so it would take the higher bitrate
@@ -111,6 +112,7 @@ class DefaultStreamResolver(
     private val elapsedMs: () -> Long = ::playbackElapsedMs,
     private val liveHttpClientFactory: () -> HttpClient = ::createHttpClient,
     resolveDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val newPipeFallbackResolver: SecondaryAudioStreamResolver? = null,
 ) : StreamResolver {
     private val resolverScope = CoroutineScope(SupervisorJob() + resolveDispatcher)
 
@@ -125,6 +127,7 @@ class DefaultStreamResolver(
         private const val DIRECT_AUDIO_TIMEOUT_MS = 5_000L
 
         private const val PREFERRED_CLIENT_TIMEOUT_MS = 20_000L
+        private const val NEWPIPE_FALLBACK_TIMEOUT_MS = 20_000L
 
         // YouTube ends this client's media after about a minute for some visitor IDs.
         private val CUTOFF_PROFILES = setOf("VISIONOS_SABR__nopo")
@@ -168,6 +171,7 @@ class DefaultStreamResolver(
 
     private val stateMutex = Mutex()
     private val failedProfiles = mutableMapOf<FailureKey, MutableMap<String, Long>>()
+    private val newPipePreferredUntilMs = mutableMapOf<String, Long>()
     private val resourceCache = linkedMapOf<CacheKey, CachedPlaybackResource>()
     private val normalFlights = mutableMapOf<CacheKey, Flight>()
     private val refreshFlights = mutableMapOf<CacheKey, Flight>()
@@ -206,6 +210,7 @@ class DefaultStreamResolver(
     override suspend fun clearPlaybackFailures(videoId: String) {
         stateMutex.withLock {
             failedProfiles.keys.removeAll { it.videoId == videoId }
+            newPipePreferredUntilMs.remove(videoId)
             resourceCache.keys.removeAll { it.videoId == videoId }
             (normalFlights.filterKeys { it.videoId == videoId }.values + refreshFlights.filterKeys { it.videoId == videoId }.values)
                 .forEach { it.deferred.cancel(CancellationException("Playback resolution invalidated")) }
@@ -223,6 +228,7 @@ class DefaultStreamResolver(
             currentNetworkScope = scope
             networkGeneration++
             failedProfiles.clear()
+            newPipePreferredUntilMs.clear()
             resourceCache.clear()
             videoGenerations.clear()
             (normalFlights.values + refreshFlights.values).forEach {
@@ -234,7 +240,10 @@ class DefaultStreamResolver(
     }
 
     override suspend fun resetExtractionBackoff() {
-        stateMutex.withLock { extractionCooldown = ExtractionCooldown(elapsedMs) }
+        stateMutex.withLock {
+            extractionCooldown = ExtractionCooldown(elapsedMs)
+            newPipePreferredUntilMs.clear()
+        }
     }
 
     override suspend fun invalidateAttestation() {
@@ -334,6 +343,9 @@ class DefaultStreamResolver(
                         mutableMapOf()
                     }
                 failureKeys.forEach { failures[it] = expiresAt }
+            }
+            if (responseCode == 403 && !profileId.orEmpty().startsWith("newpipe-", ignoreCase = true) && !hints.wantVideo) {
+                newPipePreferredUntilMs[videoId] = Clock.System.now().toEpochMilliseconds() + FAILED_PROFILE_TTL_MS
             }
         }
         if (effectiveCategory == PlaybackFailureCategory.CDN_FORBIDDEN && !untokenizedProfile403) {
@@ -568,7 +580,14 @@ class DefaultStreamResolver(
                     .run {
                         try {
                             withTimeout(resolveTimeoutMs.milliseconds) {
-                                resolveUncached(videoId, hints, audioQuality, sourceSong, sessionFingerprint, key.excludedProfiles)
+                                resolveWithSecondaryFallback(
+                                    videoId,
+                                    hints,
+                                    audioQuality,
+                                    sourceSong,
+                                    sessionFingerprint,
+                                    key.excludedProfiles,
+                                )
                             }
                         } catch (error: TimeoutCancellationException) {
                             throw StreamResolveException(
@@ -659,6 +678,7 @@ class DefaultStreamResolver(
         resourceCache.entries.removeAll { (_, cached) ->
             nowMs >= cached.expiresAtMs - CACHE_EXPIRY_SAFETY_WINDOW_MS
         }
+        newPipePreferredUntilMs.entries.removeAll { it.value <= nowMs }
         failedProfiles.entries.removeAll { (_, failures) ->
             failures.entries.removeAll { it.value <= nowMs }
             failures.isEmpty()
@@ -680,6 +700,134 @@ class DefaultStreamResolver(
             refreshFlights.clear()
         }
         resolverScope.cancel()
+    }
+
+    private suspend fun resolveWithSecondaryFallback(
+        videoId: String,
+        hints: ContentHints,
+        audioQuality: AudioQuality,
+        sourceSong: SongItem?,
+        sessionFingerprint: String,
+        excludedProfiles: Set<String>,
+    ): PlaybackResource {
+        val fallbackResolver = newPipeFallbackResolver
+        val eligible =
+            newPipeFallbackSupported && fallbackResolver != null && !hints.wantVideo && hints.isLive != true &&
+                sourceSong?.isLive != true && sourceSong?.isPodcast != true && hints.playbackClientOverrideId == null
+        if (!eligible) {
+            return resolveUncached(videoId, hints, audioQuality, sourceSong, sessionFingerprint, excludedProfiles)
+        }
+
+        val preferNewPipe = stateMutex.withLock {
+            (newPipePreferredUntilMs[videoId] ?: 0L) > Clock.System.now().toEpochMilliseconds()
+        }
+        val startMs = Clock.System.now().toEpochMilliseconds()
+        var preferredNewPipeFailure: Exception? = null
+        if (preferNewPipe) {
+            try {
+                resolveNewPipe(fallbackResolver!!, videoId, startMs)?.let { return it }
+                    ?: throw NewPipeStreamResolutionException("NewPipeExtractor returned no direct audio stream.")
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                preferredNewPipeFailure = error
+                YtLogger.w(TAG, "preferred NewPipe audio fallback failed: ${PlaybackErrorMessages.describe(error)}")
+            }
+        }
+
+        val primaryFailure =
+            try {
+                val primaryBudgetMs =
+                    innerTubePrimaryTimeoutMs(
+                        resolveTimeoutMs = resolveTimeoutMs,
+                        elapsedMs = (Clock.System.now().toEpochMilliseconds() - startMs).coerceAtLeast(0L),
+                        secondaryFallbackEligible = true,
+                        preferSecondary = preferNewPipe,
+                        secondaryTimeoutMs = NEWPIPE_FALLBACK_TIMEOUT_MS,
+                    )
+                if (primaryBudgetMs <= 0L) {
+                    throw StreamResolveException(
+                        reason = StreamResolveException.Reason.NETWORK,
+                        message = "InnerTubeX stream resolution was not attempted: no resolution time remained.",
+                    )
+                }
+                val resource =
+                    withTimeoutOrNull(primaryBudgetMs.milliseconds) {
+                        resolveUncached(videoId, hints, audioQuality, sourceSong, sessionFingerprint, excludedProfiles)
+                    } ?: throw StreamResolveException(
+                        reason = StreamResolveException.Reason.NETWORK,
+                        message = "InnerTubeX stream resolution timed out after ${primaryBudgetMs}ms.",
+                    )
+                return resource
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: StreamResolveException) {
+                error
+            } catch (error: Exception) {
+                StreamResolveException(
+                    reason = StreamResolveException.Reason.NETWORK,
+                    message = "InnerTubeX stream resolution failed: ${PlaybackErrorMessages.describe(error)}",
+                    cause = error,
+                )
+            }
+
+        if (!shouldAttemptNewPipeFallback(primaryFailure.reason, primaryFailure.diagnostics?.attempts.orEmpty().map { it.outcome })) {
+            throw primaryFailure
+        }
+
+        val secondaryFailure = preferredNewPipeFailure ?: try {
+            resolveNewPipe(fallbackResolver!!, videoId, startMs)?.let { return it }
+            NewPipeStreamResolutionException("NewPipeExtractor returned no direct audio stream.")
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            error
+        }
+        run {
+            val error = secondaryFailure
+            val primaryDescription = PlaybackErrorMessages.describe(primaryFailure)
+            val secondaryDescription = PlaybackErrorMessages.describe(error)
+            val combined =
+                StreamResolveException(
+                    reason = StreamResolveException.Reason.NETWORK,
+                    message = "Both InnerTubeX and NewPipeExtractor failed. InnerTubeX: $primaryDescription NewPipeExtractor: $secondaryDescription",
+                    cause = error,
+                    diagnostics = primaryFailure.diagnostics,
+                )
+            throw combined
+        }
+    }
+
+    private suspend fun resolveNewPipe(
+        resolver: SecondaryAudioStreamResolver,
+        videoId: String,
+        startMs: Long,
+    ): PlaybackResource? {
+        val elapsed = (Clock.System.now().toEpochMilliseconds() - startMs).coerceAtLeast(0L)
+        val budget = (resolveTimeoutMs - elapsed).coerceAtMost(NEWPIPE_FALLBACK_TIMEOUT_MS)
+        if (budget <= 0L) {
+            clearNewPipePreference(videoId)
+            throw NewPipeStreamResolutionException("NewPipeExtractor was not attempted: no resolution time remained.")
+        }
+        val resource = withTimeoutOrNull(budget.milliseconds) { resolver.resolve(videoId) }
+        if (resource == null) {
+            clearNewPipePreference(videoId)
+            throw NewPipeStreamResolutionException("NewPipeExtractor timed out or returned no direct audio stream within ${budget}ms.")
+        }
+        YtLogger.d(TAG, "NewPipeExtractor resolved audio in ${elapsed}ms")
+        PlaybackEventLog.info(
+            PlaybackEventKind.RESOLVE,
+            "Resolved audio with NewPipeExtractor after InnerTubeX fallback.",
+            videoId = videoId,
+            clientName = resource.clientName,
+            profileId = resource.profileId,
+            details = resource.toPlaybackLogDetails() + mapOf("extractor" to "NewPipeExtractor"),
+        )
+        return resource
+    }
+
+    private suspend fun clearNewPipePreference(videoId: String) {
+        stateMutex.withLock { newPipePreferredUntilMs.remove(videoId) }
     }
 
     private suspend fun resolveUncached(
@@ -1321,6 +1469,26 @@ class DefaultStreamResolver(
         )
     }
 }
+
+internal fun shouldAttemptNewPipeFallback(
+    reason: StreamResolveException.Reason,
+    diagnosticOutcomes: List<String>,
+): Boolean =
+    reason == StreamResolveException.Reason.NETWORK ||
+        diagnosticOutcomes.any { outcome ->
+            outcome.contains("timeout", ignoreCase = true) || outcome.contains("403", ignoreCase = true)
+        }
+
+internal fun innerTubePrimaryTimeoutMs(
+    resolveTimeoutMs: Long,
+    elapsedMs: Long,
+    secondaryFallbackEligible: Boolean,
+    preferSecondary: Boolean,
+    secondaryTimeoutMs: Long,
+): Long =
+    (resolveTimeoutMs - elapsedMs.coerceAtLeast(0L) -
+        if (secondaryFallbackEligible && !preferSecondary) secondaryTimeoutMs else 0L
+    ).coerceAtLeast(0L)
 
 private val ExtractedStream.finiteDurationSeconds: Long?
     get() =

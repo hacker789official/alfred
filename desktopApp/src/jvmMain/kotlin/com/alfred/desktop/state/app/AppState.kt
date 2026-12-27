@@ -215,7 +215,7 @@ object AppState {
                         }.fold(
                             onSuccess = {},
                             onFailure = {
-                                AppLogger.warning("Updates", "Update manager download failed", it)
+                                AppLogger.warning("Updates", "Update installer download failed", it)
                                 UiState.updateDownloadError = getString(Res.string.could_not_download_update_manager)
                             },
                         )

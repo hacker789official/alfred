@@ -75,6 +75,6 @@ Android video start positions are read from the normalized media target, includi
 
 Android and iOS validate eight-character room codes in HTTPS invitations and `alfred://listen-together/<code>`. Android also accepts shared text. Active-room changes require confirmation; dismissing keeps the current room. Invitations prefill the join form.
 
-Packaged Windows launches register `alfred://` per user and forward URLs to an existing instance. Both `alfred://listen?code=ABCDEFGH` and `alfred://listen-together/ABCDEFGH` reach the invitation handler. Development runs do not register. Relaunch after moving a portable directory to update its path. Installer registration and uninstall cleanup need companion AlfredManager support.
+Packaged Windows launches register `alfred://` per user and forward URLs to an existing instance. The registered installer writes the same handler at install time and removes it on uninstall. Both `alfred://listen?code=ABCDEFGH` and `alfred://listen-together/ABCDEFGH` reach the invitation handler. Development runs do not register. Relaunch after moving a portable directory to update its path.
 
 HTTPS handoff requires a website link to the custom scheme. iOS entitlements request `applinks:alfred.example`; delivery also requires the domain's Apple App Site Association document and a matching signing-team application identifier/provisioning profile. Independently re-signed IPAs are not automatically covered. Test cold and running-app delivery on native platforms.

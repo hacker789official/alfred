@@ -1845,7 +1845,7 @@ private fun runDesktopApp(args: Array<String>) {
 
             LaunchedEffect(UiState.updateManagerStarted) {
                 if (UiState.updateManagerStarted) {
-                    AppLogger.info("Main", "Update manager started, shutting down")
+                    AppLogger.info("Main", "Update installer launched, shutting down")
                     shutdownApp { exitProcess(0) }
                 }
             }

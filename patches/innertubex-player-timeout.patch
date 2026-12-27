@@ -1,0 +1,15 @@
+diff --git a/src/commonMain/kotlin/com/metrolist/innertubex/extraction/PlayerClientDirector.kt b/src/commonMain/kotlin/com/metrolist/innertubex/extraction/PlayerClientDirector.kt
+index 76a2664..878d1b6 100644
+--- a/src/commonMain/kotlin/com/metrolist/innertubex/extraction/PlayerClientDirector.kt
++++ b/src/commonMain/kotlin/com/metrolist/innertubex/extraction/PlayerClientDirector.kt
+@@ -71,7 +71,9 @@ internal class PlayerClientDirector(
+     private companion object {
+         private const val TAG = "PlayerClientDirector"
+         private const val PO_TOKEN_FETCH_TIMEOUT_MS = 18_000L
+-        private const val DEFAULT_PLAYER_REQUEST_TIMEOUT_MS = 8_000L
++        // Player responses commonly take 6–9 seconds on slower or restricted networks.
++        // Keep this bounded, but allow client fallback to finish before the extraction budget expires.
++        private const val DEFAULT_PLAYER_REQUEST_TIMEOUT_MS = 20_000L
+         private const val DEFAULT_VISITOR_DATA_FETCH_TIMEOUT_MS = 8_000L
+         private val DEFAULT_MAX_PLAYER_REQUESTS = PlaybackClientCatalog.automaticManifests.size * 2
+         private const val MAX_PLAYER_RESPONSE_BYTES = 4 * 1024 * 1024

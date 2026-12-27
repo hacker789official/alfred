@@ -384,6 +384,7 @@ kotlin {
             dependencies {
                 implementation("com.github.nyxiereal.glyphmind:glyphmind:0.3.0")
                 api("com.github.MetrolistGroup.innertubex:innertubex:$innerTubeXVersion")
+                implementation("io.github.yushosei:newpipe-extractor-kmp:2.0.0")
                 api(libs.runtime)
                 api(libs.foundation)
                 api(libs.androidx.navigationevent.compose)
