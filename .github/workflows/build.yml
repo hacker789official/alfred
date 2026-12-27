@@ -36,7 +36,9 @@ jobs:
       - &repo
         name: Point the app's update links at this repository
         run: |
-          grep -rlI 'YOUR_GITHUB_USERNAME/alfred' shared/src androidApp/src desktopApp/src |
+          # Links already point at hacker789official/alfred; rewrite only if a placeholder is present.
+          # Tolerate zero matches (grep exits 1) so the step never fails on a clean tree.
+          { grep -rlI 'YOUR_GITHUB_USERNAME/alfred' shared/src androidApp/src desktopApp/src || true; } |
             xargs -r perl -pi -e 's{YOUR_GITHUB_USERNAME/alfred}{$ENV{GITHUB_REPOSITORY}}g'
           chmod +x gradlew
       - &java
