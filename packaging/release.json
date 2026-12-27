@@ -1,33 +1,34 @@
 {
   "version": "14.2.0",
-  "releaseUrl": "https://github.com/hacker789official/simply-music/releases/tag/v14.2.0",
+  "releaseUrl": "https://github.com/hacker789official/alfred/releases/tag/v14.2.0",
   "date": "2026-12-18",
   "linux": {
     "x86_64-linux": {
-      "name": "simplymusic-desktop-linux-x64-14.2.0.AppImage",
-      "url": "https://github.com/hacker789official/simply-music/releases/download/v14.2.0/simplymusic-desktop-linux-x64-14.2.0.AppImage",
+      "name": "alfred-desktop-linux-x64-14.2.0.AppImage",
+      "url": "https://github.com/hacker789official/alfred/releases/download/v14.2.0/alfred-desktop-linux-x64-14.2.0.AppImage",
       "sha256": "3287edf373718abcc14c3bbe97b5a8cdfc10a7a0281971508b486f0dbbf1b2ff",
       "hash": "sha256-Moft83NxirzBTDu+l7WozfwQp6AoGXFQi0hvDbvxsv8="
     },
     "aarch64-linux": {
-      "name": "simplymusic-desktop-linux-arm64-14.2.0.AppImage",
-      "url": "https://github.com/hacker789official/simply-music/releases/download/v14.2.0/simplymusic-desktop-linux-arm64-14.2.0.AppImage",
+      "name": "alfred-desktop-linux-arm64-14.2.0.AppImage",
+      "url": "https://github.com/hacker789official/alfred/releases/download/v14.2.0/alfred-desktop-linux-arm64-14.2.0.AppImage",
       "sha256": "2ea3cec35e5434cfb6dc6b99aea40c027d70775da284ad06bef3928afaf7b115",
       "hash": "sha256-LqPOw15UNM+23GuZrqQMAn1wd12ihK0GvvOSivr3sRU="
     }
   },
   "darwin": {
     "aarch64-darwin": {
-      "name": "simplymusic-desktop-macos-arm64-14.2.0.dmg",
-      "url": "https://github.com/hacker789official/simply-music/releases/download/v14.2.0/simplymusic-desktop-macos-arm64-14.2.0.dmg",
+      "name": "alfred-desktop-macos-arm64-14.2.0.dmg",
+      "url": "https://github.com/hacker789official/alfred/releases/download/v14.2.0/alfred-desktop-macos-arm64-14.2.0.dmg",
       "sha256": "ac68590bf52ebdcab1b1d961eff6a63397be4455767206de3a08de17c0a348ce",
       "hash": "sha256-rGhZC/Uuvcqxsdlh7/amM5e+RFV2cgbeOgjeF8CjSM4="
     },
     "x86_64-darwin": {
-      "name": "simplymusic-desktop-macos-x64-14.2.0.dmg",
-      "url": "https://github.com/hacker789official/simply-music/releases/download/v14.2.0/simplymusic-desktop-macos-x64-14.2.0.dmg",
+      "name": "alfred-desktop-macos-x64-14.2.0.dmg",
+      "url": "https://github.com/hacker789official/alfred/releases/download/v14.2.0/alfred-desktop-macos-x64-14.2.0.dmg",
       "sha256": "b2cecf5de856604d70c8d563570058955a8918b90730424d7bf9125cda13ef26",
       "hash": "sha256-ss7PXehWYE1wyNVjVwBYlVqJGLkHMEJNe/kSXNoT7yY="
     }
-  }
+  },
+  "_note": "Rebranded for Alfred. URLs/names updated; sha256 values are from the pre-rebrand 14.2.0 artifacts and MUST be regenerated at the next release. Do not ship as-is."
 }

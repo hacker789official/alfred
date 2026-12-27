@@ -6,7 +6,7 @@ Coordinate schema changes upstream. Do not modify `metroproto` here. Keep these 
 
 1. `.proto` definitions in `metroproto/`.
 2. JVM generation in `listenTogetherProto`.
-3. Shared models and validation in `shared/src/commonMain/kotlin/com/simplymusic/shared/listentogether/network/Protocol.kt`.
+3. Shared models and validation in `shared/src/commonMain/kotlin/com/alfred/shared/listentogether/network/Protocol.kt`.
 4. JVM `MessageCodec.kt` and common `PortableMessageCodec.kt`.
 
 Import shared network models rather than generated JVM types. Native targets use the hand-written portable codec. It rejects more than 16,384 fields per protobuf object. Room-entry state must have matching room identifiers.
@@ -69,12 +69,12 @@ Settings and server management require the switch but not a username. Creating o
 
 ## Invitation links
 
-Room invitations use `https://simplymusic.example/listen?code=<code>` or `https://simplymusic.example/party?r=<code>`. Media share and copy actions use `https://music.youtube.com` through `ShareUrls`. With **Song links** set to song.link in Content settings, song shares use `https://song.link/y/<videoId>`; timestamped links, podcast episodes and Show in YouTube Music keep YouTube Music URLs. Loopback and Workers preview hosts do not open media or room invitations.
+Room invitations use `https://alfred.example/listen?code=<code>` or `https://alfred.example/party?r=<code>`. Media share and copy actions use `https://music.youtube.com` through `ShareUrls`. With **Song links** set to song.link in Content settings, song shares use `https://song.link/y/<videoId>`; timestamped links, podcast episodes and Show in YouTube Music keep YouTube Music URLs. Loopback and Workers preview hosts do not open media or room invitations.
 
-Android video start positions are read from the normalized media target, including timestamps inside Batcave `/open?url=` wrappers. A wrapper-level timestamp does not override the target. Direct Batcave `/watch` links retain `#t=` fragments.
+Android video start positions are read from the normalized media target, including timestamps inside Alfred `/open?url=` wrappers. A wrapper-level timestamp does not override the target. Direct Alfred `/watch` links retain `#t=` fragments.
 
-Android and iOS validate eight-character room codes in HTTPS invitations and `simplymusic://listen-together/<code>`. Android also accepts shared text. Active-room changes require confirmation; dismissing keeps the current room. Invitations prefill the join form.
+Android and iOS validate eight-character room codes in HTTPS invitations and `alfred://listen-together/<code>`. Android also accepts shared text. Active-room changes require confirmation; dismissing keeps the current room. Invitations prefill the join form.
 
-Packaged Windows launches register `simplymusic://` per user and forward URLs to an existing instance. Both `simplymusic://listen?code=ABCDEFGH` and `simplymusic://listen-together/ABCDEFGH` reach the invitation handler. Development runs do not register. Relaunch after moving a portable directory to update its path. Installer registration and uninstall cleanup need companion SimplyMusicManager support.
+Packaged Windows launches register `alfred://` per user and forward URLs to an existing instance. Both `alfred://listen?code=ABCDEFGH` and `alfred://listen-together/ABCDEFGH` reach the invitation handler. Development runs do not register. Relaunch after moving a portable directory to update its path. Installer registration and uninstall cleanup need companion AlfredManager support.
 
-HTTPS handoff requires a website link to the custom scheme. iOS entitlements request `applinks:simplymusic.example`; delivery also requires the domain's Apple App Site Association document and a matching signing-team application identifier/provisioning profile. Independently re-signed IPAs are not automatically covered. Test cold and running-app delivery on native platforms.
+HTTPS handoff requires a website link to the custom scheme. iOS entitlements request `applinks:alfred.example`; delivery also requires the domain's Apple App Site Association document and a matching signing-team application identifier/provisioning profile. Independently re-signed IPAs are not automatically covered. Test cold and running-app delivery on native platforms.

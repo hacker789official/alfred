@@ -1,4 +1,4 @@
-package com.simplymusic.desktop.nativeimage;
+package com.alfred.desktop.nativeimage;
 
 import java.util.List;
 import org.graalvm.nativeimage.c.CContext;

@@ -1,8 +1,8 @@
-package com.simplymusic.desktop.nativeimage
+package com.alfred.desktop.nativeimage
 
-import com.simplymusic.desktop.utils.configureDesktopJvmErrorFile
+import com.alfred.desktop.utils.configureDesktopJvmErrorFile
 import java.nio.file.Path
-import com.simplymusic.desktop.main as desktopMain
+import com.alfred.desktop.main as desktopMain
 
 fun main(args: Array<String>) {
     System.getProperties().putIfAbsent("skiko.gpu.resourceCacheLimit", "32m")
@@ -29,7 +29,7 @@ fun main(args: Array<String>) {
         System.setProperty("compose.application.resources.dir", resources.normalize().toString())
         configureDesktopJvmErrorFile()
         // Native executables have no jstack; this writes every Java stack to native_err_pid*.log for hang reports.
-        System.getenv("SIMPLYMUSIC_NATIVE_THREAD_DUMP_SECONDS")?.toLongOrNull()?.let { seconds ->
+        System.getenv("ALFRED_NATIVE_THREAD_DUMP_SECONDS")?.toLongOrNull()?.let { seconds ->
             Thread.ofPlatform().daemon().name("native-thread-dump").start {
                 Thread.sleep(seconds * 1000)
                 for ((thread, stack) in Thread.getAllStackTraces()) {
@@ -40,7 +40,7 @@ fun main(args: Array<String>) {
             }
         }
     }
-    if (System.getProperty("simplymusic.native.backendSmoke").toBoolean()) {
+    if (System.getProperty("alfred.native.backendSmoke").toBoolean()) {
         nativeBackendSmoke()
     } else {
         desktopMain(args)

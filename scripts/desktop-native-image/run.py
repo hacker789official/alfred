@@ -22,7 +22,7 @@ import process_tree
 
 
 ROOT = Path(__file__).resolve().parents[2]
-MAIN = "com.simplymusic.desktop.experiment.NativeImageMainKt"
+MAIN = "com.alfred.desktop.experiment.NativeImageMainKt"
 
 
 def disable_core_dump():
@@ -57,7 +57,7 @@ def environment(profile):
         path = profile / kind.lower()
         path.mkdir(exist_ok=True)
         env[f"XDG_{kind}_HOME"] = str(path)
-    config = profile / "config/simplymusic/settings.properties"
+    config = profile / "config/alfred/settings.properties"
     config.parent.mkdir(exist_ok=True)
     if not config.exists():
         config.write_text("desktopOnboardingComplete=true\ndesktopOnboardingInitialized=true\n"
@@ -65,8 +65,8 @@ def environment(profile):
     # Match the shipped Linux launcher; only the renderer differs because the private display is headless.
     env.update(HOME=str(profile), DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent-r6-bus",
                MALLOC_ARENA_MAX="2", MALLOC_MMAP_THRESHOLD_="131072",
-               WEBKIT_DISABLE_DMABUF_RENDERER="1", WEBKIT_DISABLE_COMPOSITING_MODE="1", SIMPLYMUSIC_STARTUP_TRACE="1", SKIKO_RENDER_API="SOFTWARE_COMPAT",
-               LIBGL_ALWAYS_SOFTWARE="1", SIMPLYMUSIC_CURSOR_CONFIGURED="1")
+               WEBKIT_DISABLE_DMABUF_RENDERER="1", WEBKIT_DISABLE_COMPOSITING_MODE="1", ALFRED_STARTUP_TRACE="1", SKIKO_RENDER_API="SOFTWARE_COMPAT",
+               LIBGL_ALWAYS_SOFTWARE="1", ALFRED_CURSOR_CONFIGURED="1")
     temporary = profile / "tmp"
     temporary.mkdir(exist_ok=True)
     env["TMPDIR"] = str(temporary)
@@ -135,7 +135,7 @@ def window_image(connection):
         if window.get_attributes().map_state != X.IsViewable:
             continue
         identity = " ".join(window.get_wm_class() or ()) + " " + str(window.get_wm_name() or "")
-        if "simplymusic" not in identity.lower():
+        if "alfred" not in identity.lower():
             continue
         size = window.get_geometry()
         if size.width < 300 or size.height < 300:
@@ -147,12 +147,12 @@ def window_image(connection):
 
 
 def release_options(config, profile):
-    cache = profile / "cache/simplymusic"
-    logs = profile / "state/simplymusic/logs"
+    cache = profile / "cache/alfred"
+    logs = profile / "state/alfred/logs"
     cache.mkdir(parents=True, exist_ok=True)
     logs.mkdir(parents=True, exist_ok=True)
-    variables = {"APPDIR": str(config.resolve().parent), "SIMPLYMUSIC_CDS_CACHE": str(cache),
-                 "SIMPLYMUSIC_JVM_ERROR_FILE": str(logs / "hs_err_pid%p.log")}
+    variables = {"APPDIR": str(config.resolve().parent), "ALFRED_CDS_CACHE": str(cache),
+                 "ALFRED_JVM_ERROR_FILE": str(logs / "hs_err_pid%p.log")}
 
     def expand(value):
         def replace(match):
@@ -187,14 +187,14 @@ def command(args, profile):
     options = [f"-Duser.home={profile}", f"-Djava.io.tmpdir={profile / 'tmp'}",
                "-Djava.awt.headless=false", "-Dskiko.renderApi=SOFTWARE_COMPAT"]
     if args.media is not None:
-        options += [f"-Dsimplymusic.experiment.media={args.media}",
-                    f"-Dsimplymusic.experiment.trigger={args.work / args.name / 'playback.trigger'}"]
+        options += [f"-Dalfred.experiment.media={args.media}",
+                    f"-Dalfred.experiment.trigger={args.work / args.name / 'playback.trigger'}"]
     text = (ROOT / "desktopApp/build.gradle.kts").read_text()
     block = text.split("val desktopMemoryJvmArgs =", 1)[1].split("interface ArchiveOps", 1)[0]
     memory_options = re.findall(r'"([^"\n]+)"', block)
     if args.mode == "native":
         heap = [option for option in memory_options if option.startswith(("-Xms", "-Xmx"))]
-        return [str(args.work / "image/simplymusic"), f"-XX:MissingRegistrationReportingMode={args.registration_mode}",
+        return [str(args.work / "image/alfred"), f"-XX:MissingRegistrationReportingMode={args.registration_mode}",
                 f"-Djava.home={args.work / 'image'}", *heap, *options]
     if args.jvm_config:
         packaged, classpath = release_options(args.jvm_config, profile)

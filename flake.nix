@@ -1,5 +1,5 @@
 {
-  description = "Batcave desktop release packages";
+  description = "Alfred desktop release packages";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/6f06d204d8f2d8761d9da78778745974a3216381";
 
@@ -17,12 +17,12 @@
         let
           pkgs = import nixpkgs { inherit system; };
           recipe = if pkgs.stdenv.hostPlatform.isDarwin then ./packaging/nix/darwin.nix else ./packaging/nix/package.nix;
-          simplymusic = pkgs.callPackage recipe { inherit release; };
-        in { inherit simplymusic; default = simplymusic; });
+          alfred = pkgs.callPackage recipe { inherit release; };
+        in { inherit alfred; default = alfred; });
       apps = forSystems (system: {
         default = {
           type = "app";
-          program = "${self.packages.${system}.default}/bin/simplymusic";
+          program = "${self.packages.${system}.default}/bin/alfred";
         };
       });
     };

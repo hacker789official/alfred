@@ -18,7 +18,7 @@
 -dontwarn kotlin.reflect.jvm.ReflectJvmMapping
 
 # ScrobbleManager uses coroutine lambdas that R8 may strip as unreachable.
--keep class com.simplymusic.shared.scrobble.ScrobbleManager$** { *; }
+-keep class com.alfred.shared.scrobble.ScrobbleManager$** { *; }
 
 # PrivilegedInstaller reaches Shizuku's private newProcess through reflection.
 -keepclassmembers class rikka.shizuku.Shizuku {

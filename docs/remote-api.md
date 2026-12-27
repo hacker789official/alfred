@@ -2,7 +2,7 @@
 
 Android and desktop can expose a local HTTP API so scripts and AI assistants can search songs, build playlists and control playback. The [Model Context Protocol](https://modelcontextprotocol.io) (MCP) is an optional adapter on top of the same operations. Both are off by default and live in Integrations > Remote API. iOS does not offer them.
 
-The server runs inside the app process while the main UI exists, so it stops when Batcave is closed. To reach the API from another device, use your own network, VPN or SSH tunnel.
+The server runs inside the app process while the main UI exists, so it stops when Alfred is closed. To reach the API from another device, use your own network, VPN or SSH tunnel.
 
 ## Structure
 
@@ -66,7 +66,7 @@ If no songs matched, the error includes the track arrays and no new playlist is 
 With the adapter on, `POST /mcp` speaks Streamable HTTP: each JSON-RPC request gets a JSON body, notifications get `202 Accepted`, and other methods get `405`. Supported protocol versions are `2025-06-18`, `2025-03-26` and `2024-11-05`. An unsupported `MCP-Protocol-Version` header returns `400` before the server runs the operation. The tools are the operations above. Clients use the same tokens.
 
 ```sh
-claude mcp add --transport http simplymusic http://127.0.0.1:8765/mcp --header "Authorization: Bearer <token>"
+claude mcp add --transport http alfred http://127.0.0.1:8765/mcp --header "Authorization: Bearer <token>"
 ```
 
 Tool descriptions and errors are protocol text for the client and are not localized.

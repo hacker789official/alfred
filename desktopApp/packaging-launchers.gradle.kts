@@ -7,11 +7,11 @@ import java.time.ZoneOffset
 
 val appVersion = providers.gradleProperty("appVersion").get()
 val linuxAppId = extra["linuxAppId"] as String
-val linuxAppName = if (linuxAppId.endsWith(".nightly")) "Batcave (nightly)" else "SimplyMusic"
+val linuxAppName = if (linuxAppId.endsWith(".nightly")) "Alfred (nightly)" else "Alfred"
 
-// SimplyMusic Manager installs a portable ZIP only when this matches its own architecture.
+// Alfred Manager installs a portable ZIP only when this matches its own architecture.
 val windowsManifestArchitecture =
-    providers.gradleProperty("simplymusic.desktop.arch").orElse(System.getProperty("os.arch")).get().lowercase().let {
+    providers.gradleProperty("alfred.desktop.arch").orElse(System.getProperty("os.arch")).get().lowercase().let {
         if (it.contains("aarch64") || it.contains("arm64")) "aarch64" else "x86_64"
     }
 
@@ -23,10 +23,10 @@ tasks.register("createAppImageLocal") {
 
     val toolsDir = rootProject.file("tools")
     val appImageTool = rootProject.file("tools/appimagetool.AppImage")
-    val packageAppDir = file("${layout.buildDirectory.get()}/compose/binaries/main-release/app/SimplyMusic")
-    val appDir = file("${layout.buildDirectory.get()}/appimage/SimplyMusic.AppDir")
-    val outFile = rootProject.file("dist/SimplyMusic.AppImage")
-    val updateInformation = providers.environmentVariable("SIMPLYMUSIC_APPIMAGE_UPDATE_INFORMATION").orNull
+    val packageAppDir = file("${layout.buildDirectory.get()}/compose/binaries/main-release/app/Alfred")
+    val appDir = file("${layout.buildDirectory.get()}/appimage/Alfred.AppDir")
+    val outFile = rootProject.file("dist/Alfred.AppImage")
+    val updateInformation = providers.environmentVariable("ALFRED_APPIMAGE_UPDATE_INFORMATION").orNull
 
     doFirst {
         toolsDir.mkdirs()
@@ -58,13 +58,13 @@ tasks.register("createAppImageLocal") {
 [Desktop Entry]
 Type=Application
 Name=$linuxAppName
-Exec=SimplyMusic %u
-Icon=SimplyMusic
+Exec=Alfred %u
+Icon=Alfred
 StartupWMClass=$linuxAppId
-Comment=SimplyMusic music client
+Comment=Alfred music client
 Categories=AudioVideo;Player;
 Terminal=false
-MimeType=x-scheme-handler/simplymusic;x-scheme-handler/simplymusic-auth;
+MimeType=x-scheme-handler/alfred;x-scheme-handler/alfred-auth;
             """.trimIndent(),
         )
         Files.createSymbolicLink(
@@ -75,10 +75,10 @@ MimeType=x-scheme-handler/simplymusic;x-scheme-handler/simplymusic-auth;
         metainfoFile.parentFile.mkdirs()
         metainfoFile.writeText(
             rootProject
-                .file("flatpak/com.simplymusic.desktop.metainfo.xml")
+                .file("flatpak/com.alfred.desktop.metainfo.xml")
                 .readText()
-                .replace("com.simplymusic.desktop", linuxAppId)
-                .replace("<name>SimplyMusic</name>", "<name>$linuxAppName</name>")
+                .replace("com.alfred.desktop", linuxAppId)
+                .replace("<name>Alfred</name>", "<name>$linuxAppName</name>")
                 .replace("@VERSION@", appVersion)
                 .replace("@DATE@", LocalDate.now(ZoneOffset.UTC).toString()),
         )
@@ -87,7 +87,7 @@ MimeType=x-scheme-handler/simplymusic;x-scheme-handler/simplymusic-auth;
         rootProject.file("scripts/linux-appimage-apprun.sh").copyTo(appRunFile, overwrite = true)
         appRunFile.setExecutable(true, false)
 
-        val appIconFile = file("${appDir.absolutePath}/SimplyMusic.png")
+        val appIconFile = file("${appDir.absolutePath}/Alfred.png")
         val sourceIcon = file("src/desktopMain/resources/logo.png")
         if (!sourceIcon.exists()) {
             throw GradleException("Missing AppImage icon source at ${sourceIcon.absolutePath}")
@@ -150,17 +150,17 @@ tasks.register("patchLinuxLauncher") {
     notCompatibleWithConfigurationCache("File operations are not cached.")
     mustRunAfter(tasks.matching { it.name == "createReleaseDistributable" || it.name == "packageReleaseAppImage" })
 
-    val packageAppDir = file("${layout.buildDirectory.get()}/compose/binaries/main-release/app/SimplyMusic")
+    val packageAppDir = file("${layout.buildDirectory.get()}/compose/binaries/main-release/app/Alfred")
     val linkedRuntimeDirectory = layout.buildDirectory.dir("compose/tmp/main-release/runtime")
     dependsOn("createReleaseRuntimeImage")
 
     doLast {
         val binDir = packageAppDir.resolve("bin")
-        val launcher = binDir.resolve("SimplyMusic")
-        val realBinary = binDir.resolve("SimplyMusic.bin")
+        val launcher = binDir.resolve("Alfred")
+        val realBinary = binDir.resolve("Alfred.bin")
         val libAppDir = packageAppDir.resolve("lib/app")
-        val cfgFile = libAppDir.resolve("SimplyMusic.cfg")
-        val newCfgFile = binDir.resolve("SimplyMusic.bin.cfg")
+        val cfgFile = libAppDir.resolve("Alfred.cfg")
+        val newCfgFile = binDir.resolve("Alfred.bin.cfg")
 
         fun patchCfgFile(file: File) {
             if (!file.exists()) return
@@ -205,10 +205,10 @@ tasks.register("patchLinuxLauncher") {
         if (cfgFile.exists()) {
             patchCfgFile(cfgFile)
             cfgFile.copyTo(newCfgFile, overwrite = true)
-            cfgFile.copyTo(libAppDir.resolve("SimplyMusic.bin.cfg"), overwrite = true)
+            cfgFile.copyTo(libAppDir.resolve("Alfred.bin.cfg"), overwrite = true)
         } else {
             patchCfgFile(newCfgFile)
-            patchCfgFile(libAppDir.resolve("SimplyMusic.bin.cfg"))
+            patchCfgFile(libAppDir.resolve("Alfred.bin.cfg"))
         }
 
         // Write the wrapper script
@@ -224,7 +224,7 @@ export SKIKO_WAYLAND="${SKIKO_WAYLAND:-1}"
 # Embedded GTK login windows are X11 children of AWT windows; use Wayland when X11 is absent or native Wayland is requested.
 if [ -n "${WAYLAND_DISPLAY:-}" ] || [ -S "${XDG_RUNTIME_DIR:-}/wayland-0" ]; then has_wayland=1; else has_wayland=0; fi
 if [ -z "${GDK_BACKEND:-}" ]; then
-    if [ "$has_wayland" = "1" ] && { [ "${SIMPLYMUSIC_USE_WAYLAND:-0}" = "1" ] || [ "${SIMPLYMUSIC_USE_WAKEFIELD:-0}" = "1" ]; }; then
+    if [ "$has_wayland" = "1" ] && { [ "${ALFRED_USE_WAYLAND:-0}" = "1" ] || [ "${ALFRED_USE_WAKEFIELD:-0}" = "1" ]; }; then
         export GDK_BACKEND=wayland
     elif [ -n "${DISPLAY:-}" ]; then
         export GDK_BACKEND=x11
@@ -239,8 +239,8 @@ export _JAVA_AWT_WM_NONREPARENTING="${_JAVA_AWT_WM_NONREPARENTING:-1}"
 # Under X11, GTK serves tray/theme helpers and software WebViews; skip GTK GLX/LLVM initialization.
 if [ "${GDK_BACKEND:-}" = "x11" ] && {
     [ "$has_wayland" = "0" ] ||
-        [ "${SIMPLYMUSIC_USE_WAYLAND:-}" = "0" ] ||
-        [ "${SIMPLYMUSIC_USE_WAKEFIELD:-}" = "0" ]
+        [ "${ALFRED_USE_WAYLAND:-}" = "0" ] ||
+        [ "${ALFRED_USE_WAKEFIELD:-}" = "0" ]
 }; then
     export GDK_GL="${GDK_GL:-disable}"
 fi
@@ -306,43 +306,43 @@ if [ -z "$XCURSOR_SIZE" ]; then
 fi
 
 if [ -n "$XCURSOR_SIZE" ]; then
-    export SIMPLYMUSIC_CURSOR_CONFIGURED=1
+    export ALFRED_CURSOR_CONFIGURED=1
 fi
 
 # Keep archives outside read-only installations, including AppImage mounts and Flatpak's /app.
 case "$XDG_CACHE_HOME" in
-    /*) SIMPLYMUSIC_CDS_CACHE="$XDG_CACHE_HOME/simplymusic" ;;
-    *) SIMPLYMUSIC_CDS_CACHE="$HOME/.cache/simplymusic" ;;
+    /*) ALFRED_CDS_CACHE="$XDG_CACHE_HOME/alfred" ;;
+    *) ALFRED_CDS_CACHE="$HOME/.cache/alfred" ;;
 esac
-export SIMPLYMUSIC_CDS_CACHE
+export ALFRED_CDS_CACHE
 
 case "$XDG_STATE_HOME" in
-    /*) SIMPLYMUSIC_LOG_DIR="$XDG_STATE_HOME/simplymusic/logs" ;;
-    *) SIMPLYMUSIC_LOG_DIR="$HOME/.local/state/simplymusic/logs" ;;
+    /*) ALFRED_LOG_DIR="$XDG_STATE_HOME/alfred/logs" ;;
+    *) ALFRED_LOG_DIR="$HOME/.local/state/alfred/logs" ;;
 esac
-SIMPLYMUSIC_JVM_ERROR_FILE="$(printf '%s' "$SIMPLYMUSIC_LOG_DIR" | sed 's/%/%%/g')/hs_err_pid%p.log"
-export SIMPLYMUSIC_JVM_ERROR_FILE
+ALFRED_JVM_ERROR_FILE="$(printf '%s' "$ALFRED_LOG_DIR" | sed 's/%/%%/g')/hs_err_pid%p.log"
+export ALFRED_JVM_ERROR_FILE
 
 # ── Launch ───────────────────────────────────────────────────────────────────
 DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
-export SIMPLYMUSIC_DESKTOP_LAUNCHER="$DIR/SimplyMusic"
+export ALFRED_DESKTOP_LAUNCHER="$DIR/Alfred"
 # Supervise Wayland so Java exceptions and native process failures can retry once through XWayland.
-if [ "$has_wayland" = "1" ] && [ "${SIMPLYMUSIC_USE_WAYLAND:-}" != "0" ] &&
-    [ "${SIMPLYMUSIC_USE_WAKEFIELD:-}" != "0" ] &&
+if [ "$has_wayland" = "1" ] && [ "${ALFRED_USE_WAYLAND:-}" != "0" ] &&
+    [ "${ALFRED_USE_WAKEFIELD:-}" != "0" ] &&
     { [ -n "${DISPLAY:-}" ] || [ -f "${XDG_RUNTIME_DIR:-}/x11-display" ]; }; then
-    attempt_file="$(mktemp "${TMPDIR:-/tmp}/simplymusic-wayland.XXXXXX")" || exec "$DIR/SimplyMusic.bin" "$@"
-    export SIMPLYMUSIC_WAYLAND_SUPERVISOR_PID="$$"
-    export SIMPLYMUSIC_WAYLAND_ATTEMPT_FILE="$attempt_file"
+    attempt_file="$(mktemp "${TMPDIR:-/tmp}/alfred-wayland.XXXXXX")" || exec "$DIR/Alfred.bin" "$@"
+    export ALFRED_WAYLAND_SUPERVISOR_PID="$$"
+    export ALFRED_WAYLAND_ATTEMPT_FILE="$attempt_file"
     trap 'rm -f -- "$attempt_file"' EXIT
     (
         # Reset SIGINT for the background process and its restarts. Ubuntu ships GNU env as gnuenv.
         for env_cmd in env gnuenv; do
             if "$env_cmd" --default-signal=INT true 2>/dev/null; then
-                exec "$env_cmd" --default-signal=INT sh -c 'exec "$@"' simplymusic-launch "$DIR/SimplyMusic.bin" "$@"
+                exec "$env_cmd" --default-signal=INT sh -c 'exec "$@"' alfred-launch "$DIR/Alfred.bin" "$@"
             fi
         done
         trap - INT
-        exec "$DIR/SimplyMusic.bin" "$@"
+        exec "$DIR/Alfred.bin" "$@"
     ) &
     child=$!
     trap 'kill -TERM "$child" 2>/dev/null; wait "$child"; exit 143' TERM
@@ -352,18 +352,18 @@ if [ "$has_wayland" = "1" ] && [ "${SIMPLYMUSIC_USE_WAYLAND:-}" != "0" ] &&
     status=$?
     case "$status" in 129|130|137|143) exit "$status" ;; esac
     if [ "$status" -ne 0 ] && [ -s "$attempt_file" ]; then
-        printf '%s\n' 'SimplyMusic Wayland failed, retrying with XWayland' >&2
-        export SIMPLYMUSIC_WAYLAND_FALLBACK="${SIMPLYMUSIC_USE_WAYLAND-}"
-        export SIMPLYMUSIC_USE_WAYLAND=0 GDK_BACKEND=x11
+        printf '%s\n' 'Alfred Wayland failed, retrying with XWayland' >&2
+        export ALFRED_WAYLAND_FALLBACK="${ALFRED_USE_WAYLAND-}"
+        export ALFRED_USE_WAYLAND=0 GDK_BACKEND=x11
         export GDK_GL="${GDK_GL:-disable}"
-        unset SIMPLYMUSIC_WAYLAND_SUPERVISOR_PID SIMPLYMUSIC_WAYLAND_ATTEMPT_FILE
+        unset ALFRED_WAYLAND_SUPERVISOR_PID ALFRED_WAYLAND_ATTEMPT_FILE
         rm -f -- "$attempt_file"
         trap - EXIT TERM INT HUP
-        exec "$DIR/SimplyMusic.bin" "$@"
+        exec "$DIR/Alfred.bin" "$@"
     fi
     exit "$status"
 fi
-exec "$DIR/SimplyMusic.bin" "$@"
+exec "$DIR/Alfred.bin" "$@"
                 """.trimIndent(),
         )
         launcher.setExecutable(true, false)
@@ -396,16 +396,16 @@ fun registerWindowsPortableArchive(
                 val manifest =
                     mapOf(
                         "schema" to 1,
-                        "appId" to "com.simplymusic.desktop",
+                        "appId" to "com.alfred.desktop",
                         "version" to manifestVersion,
                         "platform" to "windows",
                         "architecture" to manifestArchitecture,
-                        "launcher" to "SimplyMusic.exe",
+                        "launcher" to "Alfred.exe",
                     )
                 output.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(manifest)) + "\n")
             }
         }
-    val appDir = layout.buildDirectory.dir("compose/binaries/$appDirectory/app/SimplyMusic")
+    val appDir = layout.buildDirectory.dir("compose/binaries/$appDirectory/app/Alfred")
     tasks.register<Zip>(taskName) {
         group = "distribution"
         description = "Assembles the $buildType portable Windows ZIP."
@@ -434,13 +434,13 @@ fun registerWindowsPortableArchive(
                 throw GradleException("$taskName can only run on Windows")
             }
             val directory = appDir.get().asFile
-            if (!directory.isDirectory || !directory.resolve("SimplyMusic.exe").isFile) {
+            if (!directory.isDirectory || !directory.resolve("Alfred.exe").isFile) {
                 throw GradleException("Windows application directory is incomplete at ${directory.absolutePath}")
             }
             val requiredLoginHelperResources =
                 setOf(
-                    "simply-wv2-helper.exe",
-                    "simply-wv2-helper.exe.sha256",
+                    "alfred-wv2-helper.exe",
+                    "alfred-wv2-helper.exe.sha256",
                 )
             val packagedFiles =
                 directory
@@ -463,7 +463,7 @@ registerWindowsPortableArchive(
     buildType = "Release",
     distributableTask = "createReleaseDistributable",
     appDirectory = "main-release",
-    archiveName = "SimplyMusic-Desktop-Windows.zip",
+    archiveName = "Alfred-Desktop-Windows.zip",
 )
 
 registerWindowsPortableArchive(
@@ -471,5 +471,5 @@ registerWindowsPortableArchive(
     buildType = "Debug",
     distributableTask = "createDistributable",
     appDirectory = "main",
-    archiveName = "SimplyMusic-Desktop-Windows-Debug.zip",
+    archiveName = "Alfred-Desktop-Windows-Debug.zip",
 )

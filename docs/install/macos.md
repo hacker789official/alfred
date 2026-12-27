@@ -7,8 +7,8 @@ Choose the ARM64 DMG for Apple Silicon or x64 for Intel from [the download chann
 ## Install and verify
 
 1. [Verify the checksum](README.md#verify-a-download).
-2. Open the DMG and drag Batcave to Applications.
-3. Eject the image and open Batcave.
+2. Open the DMG and drag Alfred to Applications.
+3. Eject the image and open Alfred.
 4. If macOS blocks the unsigned app, use its per-app Open Anyway option only after verifying the download. Follow [Apple's instructions](https://support.apple.com/en-us/102445).
 5. Check playback, login and credential restoration after restart.
 
@@ -16,28 +16,28 @@ Packages are unsigned and unnotarized. Do not disable Gatekeeper globally.
 
 ## Homebrew
 
-The [Batcave tap](https://github.com/SimplyMusic/homebrew-tap) installs the matching DMG for your Mac and follows stable releases:
+The [Alfred tap](https://github.com/Alfred/homebrew-tap) installs the matching DMG for your Mac and follows stable releases:
 
 ```sh
 brew trust your-sentry-org/tap
-brew install --cask your-sentry-org/tap/simplymusic
-brew install your-sentry-org/tap/simplymusic
+brew install --cask your-sentry-org/tap/alfred
+brew install your-sentry-org/tap/alfred
 ```
 
 Homebrew only installs from trusted taps, so `brew trust` is needed once.
 
-The cask installs SimplyMusic.app. The formula adds a `simplymusic` command that launches the installed app. Update the cask with `brew upgrade --cask simplymusic`, or the formula with `brew upgrade simplymusic`. The first launch still needs Open Anyway as in step 4. `brew uninstall --zap --cask simplymusic` also deletes settings, the library database and downloads, so export a backup first.
+The cask installs Alfred.app. The formula adds a `alfred` command that launches the installed app. Update the cask with `brew upgrade --cask alfred`, or the formula with `brew upgrade alfred`. The first launch still needs Open Anyway as in step 4. `brew uninstall --zap --cask alfred` also deletes settings, the library database and downloads, so export a backup first.
 
 ## Nix
 
 The repository flake packages the release DMG for Apple Silicon and Intel Macs:
 
 ```sh
-nix run github:hacker789official/simply-music
-nix profile install github:hacker789official/simply-music
+nix run github:hacker789official/alfred
+nix profile install github:hacker789official/alfred
 ```
 
-The profile gets `Applications/SimplyMusic.app` and a `simplymusic` command. To use it from a nix-darwin or Home Manager configuration, add `github:hacker789official/simply-music` as an input and include `inputs.simplymusic.packages.${pkgs.stdenv.hostPlatform.system}.default` in your packages. The flake follows the latest stable release; run `nix flake update simplymusic` or `nix profile upgrade` to update.
+The profile gets `Applications/Alfred.app` and a `alfred` command. To use it from a nix-darwin or Home Manager configuration, add `github:hacker789official/alfred` as an input and include `inputs.alfred.packages.${pkgs.stdenv.hostPlatform.system}.default` in your packages. The flake follows the latest stable release; run `nix flake update alfred` or `nix profile upgrade` to update.
 
 ## Update and uninstall
 

@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 
-SCHEMAS = "shared/schemas/com.simplymusic.shared.db.MusicDatabase"
+SCHEMAS = "shared/schemas/com.alfred.shared.db.MusicDatabase"
 
 
 def git(*arguments):

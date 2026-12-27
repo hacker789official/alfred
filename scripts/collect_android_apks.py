@@ -9,10 +9,10 @@ from pathlib import Path
 
 # Distribution variant: (Gradle variant AGP writes into output-metadata.json, APK name).
 VARIANTS = {
-    "debug": ("standardDebug", "simplymusic-android-{version}-debug.apk"),
-    "release": ("standardRelease", "SimplyMusic.apk"),
+    "debug": ("standardDebug", "alfred-android-{version}-debug.apk"),
+    "release": ("standardRelease", "Alfred.apk"),
     # Name the release artifact after its product flavor.
-    "foss": ("fossRelease", "SimplyMusic-foss.apk"),
+    "foss": ("fossRelease", "Alfred-foss.apk"),
 }
 
 

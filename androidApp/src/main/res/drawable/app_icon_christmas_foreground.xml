@@ -4,7 +4,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- SimplyMusic note (same path and stroke as ic_launcher_foreground.xml) with a santa hat. -->
+    <!-- Alfred note (same path and stroke as ic_launcher_foreground.xml) with a santa hat. -->
     <!-- The pair is nudged down 4.88dp so the hat stays inside the 66dp adaptive-icon safe circle. -->
     <group
         android:translateY="4.88">

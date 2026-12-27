@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Alfred
+Comment=Stream and manage your YouTube Music library
+Exec=com.alfred.desktop %u
+Icon=com.alfred.desktop
+Terminal=false
+Categories=AudioVideo;Player;Music;
+StartupWMClass=com.alfred.desktop
+Keywords=music;player;youtube;streaming;
+MimeType=x-scheme-handler/alfred;x-scheme-handler/alfred-auth;

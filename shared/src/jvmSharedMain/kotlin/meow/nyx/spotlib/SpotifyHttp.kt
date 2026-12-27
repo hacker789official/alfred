@@ -1,7 +1,7 @@
 package meow.nyx.spotlib
 
-import com.simplymusic.shared.network.HttpFailureLog
-import com.simplymusic.shared.network.sharedHttpEngine
+import com.alfred.shared.network.HttpFailureLog
+import com.alfred.shared.network.sharedHttpEngine
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation

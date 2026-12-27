@@ -1,7 +1,7 @@
 package meow.nyx.spotlib
 
-import com.simplymusic.shared.network.ExpectedHttpFailureStatusCodes
-import com.simplymusic.shared.network.TextResponse
+import com.alfred.shared.network.ExpectedHttpFailureStatusCodes
+import com.alfred.shared.network.TextResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.request.headers
 import io.ktor.client.request.setBody

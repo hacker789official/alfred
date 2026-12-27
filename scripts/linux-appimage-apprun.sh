@@ -8,7 +8,7 @@ export MALLOC_MMAP_THRESHOLD_="${MALLOC_MMAP_THRESHOLD_:-131072}"
 
 # Entries the user or another tool created stay alone.
 is_own_entry() {
-    [ -f "$1" ] && grep -qx 'X-SimplyMusic-AppImage=true' "$1"
+    [ -f "$1" ] && grep -qx 'X-Alfred-AppImage=true' "$1"
 }
 
 install_desktop_entry() {
@@ -24,18 +24,18 @@ install_desktop_entry() {
     for source in "$APPDIR"/*.desktop; do break; done
     app_id="$(basename "$source" .desktop)"
     target="$data_home/applications/$app_id.desktop"
-    # AppImages up to 14.2.0 named the entry SimplyMusic.desktop in both channels, and packages still may.
-    legacy="$data_home/applications/SimplyMusic.desktop"
+    # AppImages up to 14.2.0 named the entry Alfred.desktop in both channels, and packages still may.
+    legacy="$data_home/applications/Alfred.desktop"
     old_ifs="$IFS"
     IFS=:
     for directory in ${XDG_DATA_DIRS:-/usr/local/share:/usr/share}; do
         [ "${directory%/}" != "${data_home%/}" ] || continue
         if [ -f "$directory/applications/$app_id.desktop" ] ||
-            { [ "$app_id" = com.simplymusic.desktop ] && [ -f "$directory/applications/SimplyMusic.desktop" ]; }; then
+            { [ "$app_id" = com.alfred.desktop ] && [ -f "$directory/applications/Alfred.desktop" ]; }; then
             IFS="$old_ifs"
             # A leftover per-user entry of the same name would hide the installed package or Flatpak.
             if is_own_entry "$target"; then rm -f "$target"; fi
-            if [ "$app_id" = com.simplymusic.desktop ] && is_own_entry "$legacy"; then rm -f "$legacy"; fi
+            if [ "$app_id" = com.alfred.desktop ] && is_own_entry "$legacy"; then rm -f "$legacy"; fi
             return 0
         fi
     done
@@ -46,14 +46,14 @@ install_desktop_entry() {
 '*|*"$cr"*) return 1 ;;
     esac
     if [ -f "$target" ] && ! is_own_entry "$target"; then return 0; fi
-    if [ "$app_id" = com.simplymusic.desktop ] && [ -f "$legacy" ] && ! is_own_entry "$legacy"; then return 0; fi
-    icon="$data_home/icons/hicolor/512x512/apps/SimplyMusic.png"
+    if [ "$app_id" = com.alfred.desktop ] && [ -f "$legacy" ] && ! is_own_entry "$legacy"; then return 0; fi
+    icon="$data_home/icons/hicolor/512x512/apps/Alfred.png"
     mkdir -p "$data_home/applications" "$(dirname "$icon")" || return 1
-    cp "$APPDIR/SimplyMusic.png" "$icon" || return 1
+    cp "$APPDIR/Alfred.png" "$icon" || return 1
     # Desktop entries unescape strings before parsing quoted Exec arguments.
     launcher="$(printf '%s' "$APPIMAGE" | sed -e 's/\\/\\\\\\\\/g' -e 's/["`$]/\\\\&/g' -e 's/%/%%/g')"
     icon="$(printf '%s' "$icon" | sed 's/\\/\\\\/g')"
-    entry="$(mktemp "$data_home/applications/.SimplyMusic.XXXXXX")" || return 1
+    entry="$(mktemp "$data_home/applications/.Alfred.XXXXXX")" || return 1
     if ! {
         while IFS= read -r line || [ -n "$line" ]; do
             case "$line" in
@@ -62,17 +62,17 @@ install_desktop_entry() {
                 *) printf '%s\n' "$line" ;;
             esac
         done < "$source" > "$entry" &&
-            printf '%s\n' 'X-SimplyMusic-AppImage=true' >> "$entry"
+            printf '%s\n' 'X-Alfred-AppImage=true' >> "$entry"
     } || ! chmod 644 "$entry" || ! mv -f "$entry" "$target"; then
         rm -f "$entry"
         return 1
     fi
     # The nightly removes only an entry that starts itself, because the other one belongs to the stable AppImage.
     if is_own_entry "$legacy" &&
-        { [ "$app_id" = com.simplymusic.desktop ] || grep -qxF "Exec=env \"$launcher\" %u" "$legacy"; }; then
+        { [ "$app_id" = com.alfred.desktop ] || grep -qxF "Exec=env \"$launcher\" %u" "$legacy"; }; then
         rm -f "$legacy"
     fi
 }
 
-install_desktop_entry || printf '%s\n' 'SimplyMusic could not install its AppImage desktop entry' >&2
-exec "$APPDIR/bin/SimplyMusic" "$@"
+install_desktop_entry || printf '%s\n' 'Alfred could not install its AppImage desktop entry' >&2
+exec "$APPDIR/bin/Alfred" "$@"

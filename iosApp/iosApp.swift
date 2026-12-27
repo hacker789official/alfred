@@ -1,5 +1,5 @@
 /*
- * SimplyMusic Project (C) 2026
+ * Alfred Project (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
@@ -15,7 +15,7 @@ import UIKit
 import WidgetKit
 
 @main
-struct SimplyMusicApp: App {
+struct AlfredApp: App {
     @UIApplicationDelegateAdaptor(AutomaticBackupAppDelegate.self) private var appDelegate
 
     init() {
@@ -34,12 +34,12 @@ struct SimplyMusicApp: App {
         }
         if UserDefaults.standard.object(forKey: "iosOnboardingComplete") == nil {
             let existingDatabase = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)
-                .first?.appendingPathComponent("simplymusic/simplymusic.db")
+                .first?.appendingPathComponent("alfred/alfred.db")
             let isUpgrade = existingDatabase.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
             UserDefaults.standard.set(isUpgrade, forKey: "iosOnboardingComplete")
         }
         if !IosCrashRecovery.shared.hasPendingReport {
-            SimplyMusicPlatform.shared.initialize()
+            AlfredPlatform.shared.initialize()
         }
         if UserDefaults.standard.bool(forKey: "sentryEnabled") {
             startSentryReporting()
@@ -66,8 +66,8 @@ struct SimplyMusicApp: App {
 }
 
 private final class AutomaticBackupAppDelegate: NSObject, UIApplicationDelegate {
-    private static let taskIdentifier = "com.simplymusic.automatic-backup"
-    private let settingsChanged = Notification.Name("com.simplymusic.automaticBackupSettingsChanged")
+    private static let taskIdentifier = "com.alfred.automatic-backup"
+    private let settingsChanged = Notification.Name("com.alfred.automaticBackupSettingsChanged")
     private var sentryConsentObserver: SentryConsentObserver?
 
     func application(
@@ -184,13 +184,13 @@ private struct AppHostView: View {
         ComposeView()
             .ignoresSafeArea()
             .statusBarHidden(statusBarHidden)
-            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("com.simplymusic.statusBarVisibilityChanged"))) { notification in
+            .onReceive(NotificationCenter.default.publisher(for: Notification.Name("com.alfred.statusBarVisibilityChanged"))) { notification in
                 statusBarHidden = (notification.object as? NSNumber)?.boolValue ?? false
             }
             .onOpenURL { url in
                 // The recognizer widget opens this link because recording needs the app in the foreground.
                 // Links from anywhere else only open the app.
-                if url.scheme == "simplymusic", url.host == "recognize" {
+                if url.scheme == "alfred", url.host == "recognize" {
                     guard IosWidgets.shared.isRecognizeLink(url: url.absoluteString) else { return }
                     IosRecognitionWidget.shared.showListening()
                     Task {
@@ -218,7 +218,7 @@ private func startSentryReporting() {
         options.tracesSampleRate = 0.0
         options.failedRequestTargets = [
             try? NSRegularExpression(
-                pattern: #"^https://(?:(?:[a-z0-9-]+\.)*simplymusic\.example)(?::443)?(?:[/?#]|$)"#,
+                pattern: #"^https://(?:(?:[a-z0-9-]+\.)*alfred\.example)(?::443)?(?:[/?#]|$)"#,
                 options: .caseInsensitive
             )
         ].compactMap { $0 }

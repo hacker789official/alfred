@@ -1,6 +1,6 @@
-# Batcave: legal notice
+# Alfred: legal notice
 
-Batcave is a modified version of Metrolist (https://github.com/MetrolistGroup/Metrolist),
+Alfred is a modified version of Metrolist (https://github.com/MetrolistGroup/Metrolist),
 copyright its original authors. It was rebranded and modified in December 2026.
 It is distributed under the GNU General Public License v3.0; see LICENSE.
 

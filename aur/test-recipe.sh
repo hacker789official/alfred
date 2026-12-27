@@ -5,7 +5,7 @@ recipe_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 test_dir="$(mktemp -d)"
 trap 'rm -rf "$test_dir"' EXIT
 
-mkdir -p "$test_dir/project/aur" "$test_dir/sources/simplymusic" "$test_dir/package"
+mkdir -p "$test_dir/project/aur" "$test_dir/sources/alfred" "$test_dir/package"
 cp "$recipe_dir/PKGBUILD" "$test_dir/project/aur/"
 touch "$test_dir/project/settings.gradle.kts" "$test_dir/project/gradlew"
 chmod +x "$test_dir/project/gradlew"
@@ -28,7 +28,7 @@ pkgdir="$test_dir/package"
 source "$test_dir/project/aur/PKGBUILD"
 
 [[ "$(_source_dir)" == "$test_dir/project/aur/.." ]]
-[[ "${source[*]}" == 'simplymusic.desktop' ]]
+[[ "${source[*]}" == 'alfred.desktop' ]]
 build
 printf '%s\n' "$test_dir/project" --no-daemon :desktopApp:createReleaseDistributable > "$test_dir/expected.log"
 cmp "$test_dir/expected.log" "$RECIPE_BUILD_LOG"
@@ -37,23 +37,23 @@ if RECIPE_BUILD_EXIT=7 build; then
   exit 1
 fi
 
-appdir="$test_dir/project/desktopApp/build/compose/binaries/main-release/app/SimplyMusic"
+appdir="$test_dir/project/desktopApp/build/compose/binaries/main-release/app/Alfred"
 mkdir -p "$appdir/bin" "$test_dir/project/desktopApp/src/desktopMain/resources"
-printf '#!/bin/sh\nexit 0\n' > "$appdir/bin/SimplyMusic"
-chmod +x "$appdir/bin/SimplyMusic"
+printf '#!/bin/sh\nexit 0\n' > "$appdir/bin/Alfred"
+chmod +x "$appdir/bin/Alfred"
 printf 'Test license\n' > "$test_dir/project/LICENSE"
 printf 'Test icon\n' > "$test_dir/project/desktopApp/src/desktopMain/resources/logo.png"
-cp "$recipe_dir/simplymusic.desktop" "$srcdir/"
+cp "$recipe_dir/alfred.desktop" "$srcdir/"
 package
-[[ -x "$pkgdir/opt/simplymusic/bin/SimplyMusic" ]]
-[[ "$(readlink "$pkgdir/usr/bin/simplymusic")" == /opt/simplymusic/bin/SimplyMusic ]]
-cmp "$test_dir/project/LICENSE" "$pkgdir/usr/share/licenses/simplymusic-git/LICENSE"
-cmp "$srcdir/simplymusic.desktop" "$pkgdir/usr/share/applications/com.simplymusic.desktop.desktop"
-cmp "$test_dir/project/desktopApp/src/desktopMain/resources/logo.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/simplymusic.png"
+[[ -x "$pkgdir/opt/alfred/bin/Alfred" ]]
+[[ "$(readlink "$pkgdir/usr/bin/alfred")" == /opt/alfred/bin/Alfred ]]
+cmp "$test_dir/project/LICENSE" "$pkgdir/usr/share/licenses/alfred-git/LICENSE"
+cmp "$srcdir/alfred.desktop" "$pkgdir/usr/share/applications/com.alfred.desktop.desktop"
+cmp "$test_dir/project/desktopApp/src/desktopMain/resources/logo.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/alfred.png"
 
 rm "$test_dir/project/settings.gradle.kts"
 # shellcheck source=aur/PKGBUILD
 source "$test_dir/project/aur/PKGBUILD"
-[[ "$(_source_dir)" == "$srcdir/simplymusic" ]]
-[[ "${source[0]}" == simplymusic::git+https://github.com/hacker789official/simply-music.git#branch=main ]]
+[[ "$(_source_dir)" == "$srcdir/alfred" ]]
+[[ "${source[0]}" == alfred::git+https://github.com/hacker789official/alfred.git#branch=main ]]
 printf 'Arch recipe checks passed\n'

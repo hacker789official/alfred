@@ -1,8 +1,8 @@
-pkgbase = simplymusic-git
+pkgbase = alfred-git
 	pkgdesc = YouTube Music desktop client
 	pkgver = 14.0.0
 	pkgrel = 1
-	url = https://github.com/hacker789official/simply-music
+	url = https://github.com/hacker789official/alfred
 	arch = x86_64
 	license = GPL-3.0-only
 	makedepends = git
@@ -19,13 +19,13 @@ pkgbase = simplymusic-git
 	depends = libxrender
 	depends = libxtst
 	depends = webkit2gtk-4.1
-	provides = simplymusic
-	conflicts = simplymusic
+	provides = alfred
+	conflicts = alfred
 	options = !strip
 	options = !debug
-	source = simplymusic::git+https://github.com/hacker789official/simply-music.git#branch=main
-	source = simplymusic.desktop
+	source = alfred::git+https://github.com/hacker789official/alfred.git#branch=main
+	source = alfred.desktop
 	sha256sums = SKIP
 	sha256sums = 612d6afedbc7c3d1dd10469093ad0abc3f2d09a52f7af2476ca39f4b33052984
 
-pkgname = simplymusic-git
+pkgname = alfred-git

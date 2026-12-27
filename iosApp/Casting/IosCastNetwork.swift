@@ -135,7 +135,7 @@ private final class CastConnection: NSObject, IosCastConnection, @unchecked Send
     private var failed = false
     private var deadline: Date?
     private let certificate: CastPeerCertificate?
-    private let queue = DispatchQueue(label: "com.simplymusic.cast.socket")
+    private let queue = DispatchQueue(label: "com.alfred.cast.socket")
 
     private final class SendResult: @unchecked Sendable {
         let completion = DispatchSemaphore(value: 0)

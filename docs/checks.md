@@ -50,7 +50,7 @@ Enable both hooks with `./scripts/setup-hooks.sh` in each checkout. Python 3 mus
 
 ## Packaging failures
 
-Build tasks run their integrity checks automatically, except gated release packaging, which sets `simplymusic.verifyPackaging=false` and relies on the [release gate](build-performance.md#release-verification-gate). When one fails, read its diagnostic instead of bypassing it:
+Build tasks run their integrity checks automatically, except gated release packaging, which sets `alfred.verifyPackaging=false` and relies on the [release gate](build-performance.md#release-verification-gate). When one fails, read its diagnostic instead of bypassing it:
 
 - Android string generation rejects referenced keys missing from the shared catalog. APK verification requires the Compose `strings.commonMain.cvr` asset.
 - Desktop checks require compiled application classes, readable JARs, the target platform's natives and the Java 25 runtime with its CDS archive and launcher options. They reject QuickJS, reflection and pinyin dependencies. See [desktop.md](desktop.md) and [kotlin-reflect.md](kotlin-reflect.md).

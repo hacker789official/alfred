@@ -4,11 +4,11 @@
 <dict>
     <key>com.apple.developer.associated-domains</key>
     <array>
-        <string>applinks:simplymusic.example</string>
+        <string>applinks:alfred.example</string>
     </array>
     <key>com.apple.security.application-groups</key>
     <array>
-        <string>$(SIMPLYMUSIC_APP_GROUP_ID)</string>
+        <string>$(ALFRED_APP_GROUP_ID)</string>
     </array>
 </dict>
 </plist>

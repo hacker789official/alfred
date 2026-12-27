@@ -1,0 +1,8 @@
+#include "../Configuration/Config.xcconfig"
+
+PRODUCT_NAME = AlfredWidget
+PRODUCT_BUNDLE_IDENTIFIER = com.alfred.AlfredApp.widget
+CODE_SIGN_ENTITLEMENTS = AlfredWidget/AlfredWidget.entitlements
+INFOPLIST_FILE = AlfredWidget/Info.plist
+IPHONEOS_DEPLOYMENT_TARGET = 17.0
+SKIP_INSTALL = YES

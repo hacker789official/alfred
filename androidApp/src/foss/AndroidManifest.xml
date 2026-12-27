@@ -11,10 +11,10 @@
 
     <application>
         <receiver
-            android:name="com.simplymusic.android.update.CrashUpdateInstallReceiver"
+            android:name="com.alfred.android.update.CrashUpdateInstallReceiver"
             tools:node="remove" />
         <receiver
-            android:name="com.simplymusic.android.update.UpdateInstallReceiver"
+            android:name="com.alfred.android.update.UpdateInstallReceiver"
             tools:node="remove" />
         <provider
             android:name="rikka.shizuku.ShizukuProvider"

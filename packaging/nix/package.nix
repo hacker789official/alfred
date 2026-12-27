@@ -1,6 +1,6 @@
 { lib, stdenv, appimageTools, fetchurl, glib-networking, makeWrapper, release }:
 let
-  pname = "simplymusic";
+  pname = "alfred";
   version = release.version;
   asset = release.linux.${stdenv.hostPlatform.system};
   src = fetchurl { inherit (asset) url hash; };
@@ -17,16 +17,16 @@ appimageTools.wrapType2 {
     export GIO_EXTRA_MODULES="${glib-networking}/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}"
   '';
   extraInstallCommands = ''
-    wrapProgram "$out/bin/simplymusic" --set SIMPLYMUSIC_LAUNCHER "$out/bin/simplymusic"
+    wrapProgram "$out/bin/alfred" --set ALFRED_LAUNCHER "$out/bin/alfred"
     # Desktops match windows to the entry by app ID, which releases after 14.2.0 changed.
     appId="$(sed -n 's/^StartupWMClass=//p' ${contents}/*.desktop)"
     install -Dm644 ${contents}/*.desktop "$out/share/applications/$appId.desktop"
-    sed -i "s|^Exec=.*|Exec=$out/bin/simplymusic %u|" "$out/share/applications/$appId.desktop"
-    install -Dm644 ${contents}/SimplyMusic.png $out/share/icons/hicolor/512x512/apps/SimplyMusic.png
+    sed -i "s|^Exec=.*|Exec=$out/bin/alfred %u|" "$out/share/applications/$appId.desktop"
+    install -Dm644 ${contents}/Alfred.png $out/share/icons/hicolor/512x512/apps/Alfred.png
   '';
   meta = {
     description = "YouTube Music desktop client";
-    homepage = "https://github.com/hacker789official/simply-music";
+    homepage = "https://github.com/hacker789official/alfred";
     license = lib.licenses.gpl3;
     platforms = [ "x86_64-linux" "aarch64-linux" ];
     mainProgram = pname;

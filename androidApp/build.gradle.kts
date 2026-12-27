@@ -159,12 +159,12 @@ abstract class GenerateLauncherAliasesTask : DefaultTask() {
         icon: String,
     ) = """
         <activity-alias
-            android:name="com.simplymusic.android.$name"
+            android:name="com.alfred.android.$name"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/$icon"
             android:label="${'$'}{appLabel}"
-            android:targetActivity="com.simplymusic.android.MainActivity">
+            android:targetActivity="com.alfred.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -334,12 +334,12 @@ sentry {
     if (!includeCrashReporting) ignoredBuildTypes.add("release")
     tracingInstrumentation.enabled.set(false)
     org.set("your-sentry-org")
-    projectName.set("simplymusic-kmp")
+    projectName.set("alfred-kmp")
     authToken.set(sentryAuthToken)
 }
 
 android {
-    namespace = "com.simplymusic.android"
+    namespace = "com.alfred.android"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
@@ -357,7 +357,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.simplymusic.music"
+        applicationId = "com.alfred.music"
         minSdk = 24
         targetSdk = 37
         versionCode = 157
@@ -521,7 +521,7 @@ val generateLauncherAliases =
     }
 
 val composeStringsResource =
-    "assets/composeResources/com.simplymusic.shared.generated.resources/values/strings.commonMain.cvr"
+    "assets/composeResources/com.alfred.shared.generated.resources/values/strings.commonMain.cvr"
 
 androidComponents {
     beforeVariants { variantBuilder ->

@@ -39,9 +39,9 @@ external/
 desktopApp/src/desktopMain/resources/windows/*.exe
 desktopApp/src/desktopMain/resources/windows/*.dll
 /desktopApp/src/jvmMain/proto/listentogether.proto
-simply-wv2-helper/bin/
-simply-wv2-helper/obj/
-simply-wv2-helper/tests/obj/
+alfred-wv2-helper/bin/
+alfred-wv2-helper/obj/
+alfred-wv2-helper/tests/obj/
 
 # iOS / Xcode
 DerivedData/

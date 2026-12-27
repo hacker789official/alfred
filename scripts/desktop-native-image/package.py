@@ -39,8 +39,8 @@ def archive(directory, destination):
 
 
 def validate_windows(image):
-    if not (image / 'SimplyMusic.exe').is_file():
-        raise ValueError('Windows native image has no SimplyMusic.exe launcher')
+    if not (image / 'Alfred.exe').is_file():
+        raise ValueError('Windows native image has no Alfred.exe launcher')
     for path in image.rglob('*'):
         if path.suffix.lower() not in ('.exe', '.dll'):
             continue
@@ -55,9 +55,9 @@ def validate_windows(image):
 
 
 def validate_posix(image, target, launcher=None):
-    launcher = launcher or image / 'SimplyMusic'
+    launcher = launcher or image / 'Alfred'
     if not launcher.is_file():
-        raise ValueError('Native image has no SimplyMusic launcher')
+        raise ValueError('Native image has no Alfred launcher')
     binaries = []
     for path in sorted(image.rglob('*')):
         if not path.is_file():
@@ -129,12 +129,12 @@ def macos_rpath(launcher):
 def linux_identity(version):
     # desktopApp/build.gradle.kts applies the same rule to the ID it bakes into the app.
     if re.search(r'\+[0-9a-f]{7,}$', version):
-        return 'com.simplymusic.desktop.nightly', 'SimplyMusic (nightly)'
-    return 'com.simplymusic.desktop', 'SimplyMusic'
+        return 'com.alfred.desktop.nightly', 'Alfred (nightly)'
+    return 'com.alfred.desktop', 'Alfred'
 
 
 def package(image, target, destination, version, graal=None):
-    name = f'simplymusic-desktop-native-{target}-{version}'
+    name = f'alfred-desktop-native-{target}-{version}'
     destination.mkdir(parents=True, exist_ok=True)
     if target.startswith('linux-'):
         if target not in ('linux-x64', 'linux-arm64'):
@@ -148,30 +148,30 @@ def package(image, target, destination, version, graal=None):
         (app / 'lib').mkdir(parents=True)
         shutil.copytree(image, app / 'lib/native')
         # GTK sends the executable's name as the Wayland app ID, which must match the desktop entry's name.
-        (app / 'lib/native/SimplyMusic').rename(app / 'lib/native' / app_id)
+        (app / 'lib/native/Alfred').rename(app / 'lib/native' / app_id)
         (app / 'bin').mkdir()
         launcher = Path(__file__).with_name('linux-launcher.sh').read_text()
-        (app / 'bin/SimplyMusic').write_text(launcher.replace('/lib/native/SimplyMusic', f'/lib/native/{app_id}'))
-        (app / 'bin/SimplyMusic').chmod(0o755)
+        (app / 'bin/Alfred').write_text(launcher.replace('/lib/native/Alfred', f'/lib/native/{app_id}'))
+        (app / 'bin/Alfred').chmod(0o755)
         shutil.copy2(ROOT / 'scripts/linux-appimage-apprun.sh', app / 'AppRun')
         (app / 'AppRun').chmod(0o755)
         # AppStream validation requires the desktop file and metainfo to be named after the component ID.
         applications = app / 'usr/share/applications'
         applications.mkdir(parents=True)
-        (applications / f'{app_id}.desktop').write_text(f'[Desktop Entry]\nType=Application\nName={app_name}\nExec=SimplyMusic %u\nIcon=SimplyMusic\nStartupWMClass={app_id}\nComment=SimplyMusic music client\nCategories=AudioVideo;Player;\nTerminal=false\nMimeType=x-scheme-handler/simplymusic;x-scheme-handler/simplymusic-auth;\n')
+        (applications / f'{app_id}.desktop').write_text(f'[Desktop Entry]\nType=Application\nName={app_name}\nExec=Alfred %u\nIcon=Alfred\nStartupWMClass={app_id}\nComment=Alfred music client\nCategories=AudioVideo;Player;\nTerminal=false\nMimeType=x-scheme-handler/alfred;x-scheme-handler/alfred-auth;\n')
         (app / f'{app_id}.desktop').symlink_to(f'usr/share/applications/{app_id}.desktop')
-        metainfo = (ROOT / 'flatpak/com.simplymusic.desktop.metainfo.xml').read_text()
-        metainfo = metainfo.replace('com.simplymusic.desktop', app_id).replace('<name>SimplyMusic</name>', f'<name>{app_name}</name>')
+        metainfo = (ROOT / 'flatpak/com.alfred.desktop.metainfo.xml').read_text()
+        metainfo = metainfo.replace('com.alfred.desktop', app_id).replace('<name>Alfred</name>', f'<name>{app_name}</name>')
         metainfo = metainfo.replace('@VERSION@', version).replace('@DATE@', datetime.now(timezone.utc).date().isoformat())
         (app / 'usr/share/metainfo').mkdir(parents=True)
         (app / f'usr/share/metainfo/{app_id}.metainfo.xml').write_text(metainfo)
-        shutil.copy2(ROOT / 'desktopApp/src/desktopMain/resources/logo.png', app / 'SimplyMusic.png')
+        shutil.copy2(ROOT / 'desktopApp/src/desktopMain/resources/logo.png', app / 'Alfred.png')
         (app / 'resources').symlink_to('lib/native/resources', target_is_directory=True)
         output = destination / (name + '.AppImage')
         subprocess.run(['bash', str(ROOT / 'scripts/build_appimage.sh'), '--native-appdir', str(app.resolve()), str(output.resolve())], check=True)
     elif target == 'windows-x64':
         validate_windows(image)
-        helper = image / 'resources/windows/simply-wv2-helper.exe'
+        helper = image / 'resources/windows/alfred-wv2-helper.exe'
         checksum = helper.with_suffix('.exe.sha256')
         if not helper.is_file() or not checksum.is_file():
             raise ValueError('Windows native image is missing the login helper or its checksum')
@@ -179,42 +179,42 @@ def package(image, target, destination, version, graal=None):
             digest = hashlib.file_digest(stream, 'sha256').hexdigest()
         if digest != checksum.read_text().strip():
             raise ValueError('Windows login helper checksum mismatch')
-        (image / 'install-manifest.json').write_text(json.dumps({'schema':1,'appId':'com.simplymusic.desktop','version':version,'platform':'windows','architecture':'x86_64','launcher':'SimplyMusic.exe'},indent=2)+'\n')
+        (image / 'install-manifest.json').write_text(json.dumps({'schema':1,'appId':'com.alfred.desktop','version':version,'platform':'windows','architecture':'x86_64','launcher':'Alfred.exe'},indent=2)+'\n')
         output = destination / (name + '.zip')
         archive(image, output)
     elif target == 'macos-arm64':
         if graal is None:
             raise ValueError('macOS packaging requires --graalvm or GRAALVM_HOME')
         root = destination / name
-        app = root / 'SimplyMusic.app/Contents'
+        app = root / 'Alfred.app/Contents'
         if root.exists():
             shutil.rmtree(root)
         shutil.copytree(image, app / 'MacOS', ignore=shutil.ignore_patterns('resources'))
         shutil.copytree(image / 'resources', app / 'Resources')
         shutil.copy2(ROOT / 'desktopApp/src/desktopMain/resources/logo.icns', app / 'Resources/logo.icns')
         copy_macos_jdk(graal, app / 'MacOS', app / 'Resources')
-        binaries = validate_posix(app, target, app / 'MacOS/SimplyMusic')
+        binaries = validate_posix(app, target, app / 'MacOS/Alfred')
         for path in (app / 'MacOS').rglob('*'):
             if path.is_file() and path not in binaries:
                 raise ValueError(f'Non-Mach-O file in Contents/MacOS: {path.relative_to(app)}')
-        macos_rpath(app / 'MacOS/SimplyMusic')
+        macos_rpath(app / 'MacOS/Alfred')
         with (app / 'Info.plist').open('wb') as stream:
             plistlib.dump({
-                'CFBundleExecutable': 'SimplyMusic',
-                'CFBundleIdentifier': 'com.simplymusic.desktop',
-                'CFBundleName': 'SimplyMusic',
-                'CFBundleDisplayName': 'SimplyMusic',
+                'CFBundleExecutable': 'Alfred',
+                'CFBundleIdentifier': 'com.alfred.desktop',
+                'CFBundleName': 'Alfred',
+                'CFBundleDisplayName': 'Alfred',
                 'CFBundlePackageType': 'APPL',
                 'CFBundleShortVersionString': version.split('-')[0],
                 'CFBundleVersion': version.split('-')[0],
                 'CFBundleIconFile': 'logo.icns',
                 'NSHighResolutionCapable': True,
                 'LSMinimumSystemVersion': macos_minimum_version(binaries),
-                'CFBundleURLTypes': [{'CFBundleURLName': 'SimplyMusic URL', 'CFBundleURLSchemes': ['simplymusic', 'simplymusic-auth']}],
-                'NSLocalNetworkUsageDescription': 'SimplyMusic uses the local network to find and control casting devices.',
+                'CFBundleURLTypes': [{'CFBundleURLName': 'Alfred URL', 'CFBundleURLSchemes': ['alfred', 'alfred-auth']}],
+                'NSLocalNetworkUsageDescription': 'Alfred uses the local network to find and control casting devices.',
                 'NSBonjourServices': ['_fcast._tcp', '_googlecast._tcp'],
             }, stream)
-        for path in sorted(binaries, key=lambda path: (path == app / 'MacOS/SimplyMusic', -len(path.parts), str(path))):
+        for path in sorted(binaries, key=lambda path: (path == app / 'MacOS/Alfred', -len(path.parts), str(path))):
             subprocess.run(['codesign', '--force', '--sign', '-', str(path)], check=True)
         subprocess.run(['codesign', '--force', '--sign', '-', str(app.parent)], check=True)
         subprocess.run(['codesign', '--verify', '--deep', '--strict', str(app.parent)], check=True)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check desktop smoke-test failures without launching Batcave or a display."""
+"""Check desktop smoke-test failures without launching Alfred or a display."""
 
 from contextlib import redirect_stderr, nullcontext
 import io
@@ -26,12 +26,12 @@ class DesktopSmokeTest(unittest.TestCase):
             for kind in ("CONFIG", "DATA", "STATE", "CACHE"):
                 self.assertEqual(str(profile / kind.lower()), env[f"XDG_{kind}_HOME"])
                 self.assertTrue(Path(env[f"XDG_{kind}_HOME"]).is_dir())
-            settings = (profile / "config/simplymusic/settings.properties").read_text()
+            settings = (profile / "config/alfred/settings.properties").read_text()
             for setting in ("desktopOnboardingComplete=true", "desktopOnboardingInitialized=true",
                             "sentryEnabled=false", "enableLogging=true"):
                 self.assertIn(setting + "\n", settings)
             self.assertIn(f'"-Duser.home={profile}"', env["_JAVA_OPTIONS"])
-            self.assertIn(f'"-XX:ErrorFile={profile}/state/simplymusic/logs/hs_err_pid%p.log"', env["_JAVA_OPTIONS"])
+            self.assertIn(f'"-XX:ErrorFile={profile}/state/alfred/logs/hs_err_pid%p.log"', env["_JAVA_OPTIONS"])
 
     def test_parses_applogger_levels_tags_and_multiline_native_errors(self):
         harmless = (
@@ -73,7 +73,7 @@ if "--appimage-extract-and-run" in sys.argv:
     sys.exit(status)
 
 mode = os.environ["SMOKE_TEST_MODE"]
-logs = Path(os.environ["XDG_STATE_HOME"]) / "simplymusic/logs"
+logs = Path(os.environ["XDG_STATE_HOME"]) / "alfred/logs"
 log = logs / "app.log"
 if mode != "no-log":
     log.write_text("[2026-11-10 12:00:00.000] [INFO] [Main] Started\\n")
@@ -130,7 +130,7 @@ while True:
             smoke.profile_environment(work / "profile")
             output = work / "evidence"
             output.mkdir()
-            logs = work / "profile/state/simplymusic/logs"
+            logs = work / "profile/state/alfred/logs"
             (logs / "app.log").touch()
             (logs / "app.log.1").write_text(f"{HEADER} [ERRO] [UncaughtException] Rotated crash\n")
             (work / "hs_err_pid123.log").write_text("cwd fallback")
@@ -145,7 +145,7 @@ while True:
             output = Path(temporary) / "out"
             with patch.object(smoke, "screenshot", side_effect=RuntimeError("handle is invalid")), \
                     patch.object(smoke.subprocess, "Popen") as popen, patch("builtins.print") as printed:
-                self.assertEqual(0, smoke.smoke(Path(temporary) / "SimplyMusic.zip", output, "win32"))
+                self.assertEqual(0, smoke.smoke(Path(temporary) / "Alfred.zip", output, "win32"))
             popen.assert_not_called()
             self.assertIn("skipped", (output / "result.txt").read_text())
             self.assertTrue(printed.call_args.args[0].startswith("::warning::"))
@@ -168,10 +168,10 @@ while True:
         with tempfile.TemporaryDirectory() as directory:
             output=Path(directory)/"evidence";output.mkdir()
             def run(command, **options):
-                logs=Path(options["env"]["XDG_STATE_HOME"])/"simplymusic/logs"
+                logs=Path(options["env"]["XDG_STATE_HOME"])/"alfred/logs"
                 (logs/"native_err_pid7.log").write_text("hung")
                 raise smoke.subprocess.TimeoutExpired(command, 60)
-            with patch.object(smoke,"packaged_command",return_value=nullcontext(["SimplyMusic"])), patch.object(smoke.subprocess,"run",side_effect=run):
+            with patch.object(smoke,"packaged_command",return_value=nullcontext(["Alfred"])), patch.object(smoke.subprocess,"run",side_effect=run):
                 self.assertEqual(1,smoke.native_backend_smoke(Path("native.AppImage"),output,"linux"))
             self.assertEqual("hung",(output/"native_err_pid7.log").read_text())
 
@@ -181,11 +181,11 @@ while True:
                 root=Path(directory);output=root/"evidence";output.mkdir()
                 def run(command, **options):
                     options["stdout"].write(b"[NativeBackendSmoke] passed\n")
-                    logs=Path(options["env"]["XDG_STATE_HOME"])/"simplymusic/logs"
+                    logs=Path(options["env"]["XDG_STATE_HOME"])/"alfred/logs"
                     if missing:
                         (logs/"native_err_pid1.log").write_text("MissingJNIRegistrationError")
                     return Mock(returncode=0)
-                with patch.object(smoke,"packaged_command",return_value=nullcontext(["SimplyMusic.exe"])), patch.object(smoke.subprocess,"run",side_effect=run):
+                with patch.object(smoke,"packaged_command",return_value=nullcontext(["Alfred.exe"])), patch.object(smoke.subprocess,"run",side_effect=run):
                     self.assertEqual(int(missing),smoke.native_backend_smoke(Path("native.zip"),output,"win32"))
 
     def test_windows_uses_the_extracted_zip_launcher(self):
@@ -193,18 +193,18 @@ while True:
             work = Path(directory)
             package = work / "portable.zip"
             with zipfile.ZipFile(package, "w") as archive:
-                archive.writestr("SimplyMusic.exe", b"launcher")
+                archive.writestr("Alfred.exe", b"launcher")
                 archive.writestr("runtime/bin/server/jvm.dll", b"runtime")
             with smoke.packaged_command(package, work, "win32", None) as command:
-                self.assertEqual([str(work / "app/SimplyMusic.exe")], command)
+                self.assertEqual([str(work / "app/Alfred.exe")], command)
                 self.assertEqual(b"launcher", Path(command[0]).read_bytes())
                 self.assertTrue((work / "app/runtime/bin/server/jvm.dll").is_file())
 
     def test_macos_launches_app_and_zip_with_executable_modes(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
-            app = work / 'SimplyMusic.app'
-            launcher = app / 'Contents/MacOS/SimplyMusic'
+            app = work / 'Alfred.app'
+            launcher = app / 'Contents/MacOS/Alfred'
             launcher.parent.mkdir(parents=True)
             launcher.write_bytes(b'launcher')
             launcher.chmod(0o755)
@@ -213,9 +213,9 @@ while True:
                     self.assertEqual(command, [str(launcher)])
                 package = work / 'native.zip'
                 with zipfile.ZipFile(package, 'w') as archive:
-                    archive.write(launcher, 'SimplyMusic.app/Contents/MacOS/SimplyMusic')
+                    archive.write(launcher, 'Alfred.app/Contents/MacOS/Alfred')
                 with smoke.packaged_command(package, work, 'darwin', None) as command:
-                    extracted = work / 'app/SimplyMusic.app/Contents/MacOS/SimplyMusic'
+                    extracted = work / 'app/Alfred.app/Contents/MacOS/Alfred'
                     self.assertEqual(command, [str(extracted)])
                     self.assertEqual(extracted.read_bytes(), b'launcher')
                     self.assertEqual(extracted.stat().st_mode & 0o777, 0o755)
@@ -228,7 +228,7 @@ while True:
                 with patch.object(smoke.subprocess, "run") as run:
                     try:
                         with smoke.packaged_command(work / "final.dmg", work, "darwin", None) as command:
-                            self.assertEqual([str(work / "dmg/SimplyMusic.app/Contents/MacOS/SimplyMusic")], command)
+                            self.assertEqual([str(work / "dmg/Alfred.app/Contents/MacOS/Alfred")], command)
                             if failure:
                                 raise RuntimeError("launch failed")
                     except RuntimeError:
@@ -257,10 +257,10 @@ while True:
         process = Mock(pid=123, returncode=0)
         process.poll.return_value = 0
         with patch.object(smoke.subprocess, "run") as run:
-            smoke.quit_app(process, r"C:\app\SimplyMusic.exe", "win32")
+            smoke.quit_app(process, r"C:\app\Alfred.exe", "win32")
         script = run.call_args.args[0][-1]
         self.assertIn("CloseMainWindow()", script)
-        self.assertIn(r"C:\app\SimplyMusic.exe", script)
+        self.assertIn(r"C:\app\Alfred.exe", script)
         self.assertNotIn("Stop-Process", script)
         process.wait.assert_called_once_with(timeout=smoke.SHUTDOWN_SECONDS)
 
@@ -269,10 +269,10 @@ while True:
             with self.subTest(java_trace=trace):
                 process = Mock(pid=123)
                 process.poll.return_value = None
-                process.wait.side_effect = [subprocess.TimeoutExpired("SimplyMusic.exe", 2), None]
+                process.wait.side_effect = [subprocess.TimeoutExpired("Alfred.exe", 2), None]
                 with patch.object(smoke.subprocess, "run") as run:
                     with self.assertRaises(subprocess.TimeoutExpired):
-                        smoke.quit_app(process, r"C:\app\SimplyMusic.exe", "win32", java_trace=trace)
+                        smoke.quit_app(process, r"C:\app\Alfred.exe", "win32", java_trace=trace)
                 self.assertEqual(["taskkill", "/PID", "123", "/T", "/F"], run.call_args.args[0])
                 if trace:
                     self.assertIn("Get-Process -Id 123", run.call_args_list[0].args[0][-1])

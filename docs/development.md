@@ -55,27 +55,27 @@ Use macOS with Xcode 27.1 or later, its command-line tools and an installed iOS 
 ./scripts/build_ios.sh --sim --run
 ```
 
-The script builds the shared Kotlin framework through the Xcode project and copies the simulator app to `dist/SimplyMusic.app`. Open `iosApp/iosApp.xcodeproj` to debug the Swift host or configure signing. Direct Xcode builds and the script both derive bundle version metadata from `appVersion` through `scripts/ios_version.sh`.
+The script builds the shared Kotlin framework through the Xcode project and copies the simulator app to `dist/Alfred.app`. Open `iosApp/iosApp.xcodeproj` to debug the Swift host or configure signing. Direct Xcode builds and the script both derive bundle version metadata from `appVersion` through `scripts/ios_version.sh`.
 
 ```bash
 ./scripts/build_ios.sh --ipa
 ```
 
-This produces `dist/SimplyMusic.ipa`, signed ad hoc with the app's and widget's entitlements. Sideloading tools grant the app group only to binaries that declare it, and the widget reads playback through that group. The script fails if the archive's central directory exceeds 32 KiB, because ESign 5.0.2 extracted an incomplete app from such an IPA. The IPA still needs signing or a sideloading tool before device installation. Linux can compile shared iOS sources but cannot build or run the Xcode app.
+This produces `dist/Alfred.ipa`, signed ad hoc with the app's and widget's entitlements. Sideloading tools grant the app group only to binaries that declare it, and the widget reads playback through that group. The script fails if the archive's central directory exceeds 32 KiB, because ESign 5.0.2 extracted an incomplete app from such an IPA. The IPA still needs signing or a sideloading tool before device installation. Linux can compile shared iOS sources but cannot build or run the Xcode app.
 
 ## Find the code for a change
 
-See [AGENTS.md](../AGENTS.md#modules) for modules and source sets. Put reusable logic in `shared`; keep platform APIs and native lifecycle handling in their platform source sets. Desktop Kotlin is under `desktopApp/src/jvmMain/kotlin/`, but its resources belong in `desktopApp/src/desktopMain/resources/`. The iOS Swift host is under `iosApp/`; its shared Compose entry point is `shared/src/iosMain/kotlin/com/simplymusic/shared/MainViewController.kt`.
+See [AGENTS.md](../AGENTS.md#modules) for modules and source sets. Put reusable logic in `shared`; keep platform APIs and native lifecycle handling in their platform source sets. Desktop Kotlin is under `desktopApp/src/jvmMain/kotlin/`, but its resources belong in `desktopApp/src/desktopMain/resources/`. The iOS Swift host is under `iosApp/`; its shared Compose entry point is `shared/src/iosMain/kotlin/com/alfred/shared/MainViewController.kt`.
 
 | Change | Start here |
 | --- | --- |
-| Screens and components | `androidApp/src/main/kotlin/com/simplymusic/android/ui/`, `desktopApp/src/jvmMain/kotlin/com/simplymusic/desktop/ui/`, and `shared/src/commonMain/kotlin/com/simplymusic/shared/ui/` |
-| Screen state and loading | `shared/src/commonMain/kotlin/com/simplymusic/shared/viewmodels/`; Android also has wrappers under `androidApp/.../viewmodels/` |
-| YouTube requests and parsing | `shared/src/commonMain/kotlin/com/simplymusic/shared/api/YouTubeRepository.kt` and the adjacent API operations; stream extraction is under `shared/.../youtube/` |
-| Database entities and queries | `shared/src/commonMain/kotlin/com/simplymusic/shared/db/`, starting with `MusicDatabase.kt` |
+| Screens and components | `androidApp/src/main/kotlin/com/alfred/android/ui/`, `desktopApp/src/jvmMain/kotlin/com/alfred/desktop/ui/`, and `shared/src/commonMain/kotlin/com/alfred/shared/ui/` |
+| Screen state and loading | `shared/src/commonMain/kotlin/com/alfred/shared/viewmodels/`; Android also has wrappers under `androidApp/.../viewmodels/` |
+| YouTube requests and parsing | `shared/src/commonMain/kotlin/com/alfred/shared/api/YouTubeRepository.kt` and the adjacent API operations; stream extraction is under `shared/.../youtube/` |
+| Database entities and queries | `shared/src/commonMain/kotlin/com/alfred/shared/db/`, starting with `MusicDatabase.kt` |
 | Preferences | `shared/.../constants/PreferenceKeys.kt` and `shared/.../settings/Settings.kt` |
 | Playback | Shared `ui/playback/PlaybackController.kt`, Android `playback/PlayerConnection.kt`, desktop `state/playback/`, and shared `iosMain/.../playback/` |
-| Casting | `shared/src/jvmSharedMain/kotlin/com/simplymusic/shared/cast/` |
+| Casting | `shared/src/jvmSharedMain/kotlin/com/alfred/shared/cast/` |
 
 For example, Android's `ui/screens/HomeScreen.kt` uses the Android `HomeViewModel`, which wraps the shared `HomeViewModel`. The shared class loads API data through `YouTubeRepository` and reads local state through `MusicDatabase`. Follow a screen's imports rather than assuming every platform uses the same wrapper. Koin registrations are in the platform `di/` directories and shared `youtube/di/SharedModule.kt`.
 
@@ -90,7 +90,7 @@ For example, Android's `ui/screens/HomeScreen.kt` uses the Android `HomeViewMode
 
 ## Icons
 
-Shared UI glyphs in `shared/src/commonMain/kotlin/com/simplymusic/shared/ui/icons/` are generated from Google's [Material Symbols](https://github.com/google/material-design-icons) at the revision pinned in `scripts/generate_material_symbols.py`, under the Apache 2.0 license in `assets/material-symbols/LICENSE`. Run `python3 scripts/generate_material_symbols.py regen`, then `verify`. To move to a newer upstream revision, pass `--revision <full-commit-sha>`, update `UPSTREAM_REVISION` and record the SHA in the commit body. Run `python3 scripts/test_generate_material_symbols.py` after changing the generator. Its `taskbar` command refreshes the Windows taskbar ICO glyphs under `desktopApp/src/jvmMain/resources/`.
+Shared UI glyphs in `shared/src/commonMain/kotlin/com/alfred/shared/ui/icons/` are generated from Google's [Material Symbols](https://github.com/google/material-design-icons) at the revision pinned in `scripts/generate_material_symbols.py`, under the Apache 2.0 license in `assets/material-symbols/LICENSE`. Run `python3 scripts/generate_material_symbols.py regen`, then `verify`. To move to a newer upstream revision, pass `--revision <full-commit-sha>`, update `UPSTREAM_REVISION` and record the SHA in the commit body. Run `python3 scripts/test_generate_material_symbols.py` after changing the generator. Its `taskbar` command refreshes the Windows taskbar ICO glyphs under `desktopApp/src/jvmMain/resources/`.
 
 Bundled alternate launcher icons keep their preference IDs, Android `MainActivity*` aliases and iOS asset names so saved selections survive updates. Source artwork lives in `assets/app-icons/`. The shared `AppIcon` enum is the only list of icons: Android derives each alias from the entry name, and iOS uses the name as the asset name. `generateLauncherAliases` in `androidApp/build.gradle.kts` writes the Android aliases from the `ic_launcher_*.xml` files in `mipmap-anydpi`, so a new icon needs no manifest entry. Only `MainActivityOriginal` is enabled in the manifest. Enabling another alias there gives everyone who picked their own icon a second launcher icon after the update. The picker offers seasonal icons only on the dates in `AppIcon.isInSeason`, and nothing applies them automatically. The iOS build includes every app icon set in the asset catalog, so a new icon needs no Xcode project change. Android foregrounds are lossless WebP in `drawable-nodpi`. The adaptive icon XML insets them by 12%, and the icon for Android versions before 8.0 uses the bare foreground because those versions cannot read a percentage inset. Solid backgrounds are colors in `values/colors.xml`, and icons with a plain white glyph share `app_icon_white_glyph_foreground`. The Android picker draws the launcher icon itself, so it needs no preview artwork. Each monochrome vector keeps the scale and translation of its foreground. iOS uses opaque 1024 px PNGs, compressed with `oxipng -o max --strip safe`. Android's Original icon matches `fastlane/metadata/android/en-US/images/icon.png` and uses wallpaper colors from `values-v31/colors.xml` on API 31 and later. Desktop has no icon picker.
 
@@ -116,20 +116,20 @@ The table lists Room schema versions that match the import queries. Backup packa
 
 | Reader | Database schemas |
 | --- | --- |
-| InnerTune | InnerTune 12, OuterTune 23, ArchiveTune 33, VIVI Music 34, AirBeats 20, AsterTune 23, AuraMusic 34, blazify 40, concerto 12, Echo Music 52, InterTune 27, k-tune 68, Mariana 38, Meld 69, MetroFuse 66, simplymusic-lite 38, MetroVerse 40, Mintify 4, musicard 39, Muzza 25, sekai-tune 37, Simple Tube 19, soundsphere 41, StarSound 50, Velune 28, YumaPlayer 39 |
+| InnerTune | InnerTune 12, OuterTune 23, ArchiveTune 33, VIVI Music 34, AirBeats 20, AsterTune 23, AuraMusic 34, blazify 40, concerto 12, Echo Music 52, InterTune 27, k-tune 68, Mariana 38, Meld 69, MetroFuse 66, alfred-lite 38, MetroVerse 40, Mintify 4, musicard 39, Muzza 25, sekai-tune 37, Simple Tube 19, soundsphere 41, StarSound 50, Velune 28, YumaPlayer 39 |
 | InnerTune forks | ArchiveTune by 4nx3b 38, BeatWave 37, Convx 40, Exhale 40, InnerTune by Malopieds 14, LunarTune 33, Lyra Music 27, Mochy Music 34, Natune 39, NomaTune 29, ObscureTune 68, OpenTune by Erorr40 29, SMusic 19 |
 | ViMusic | ViMusic 23, RiMusic 27, ViTune 30, music-you 23, Cubic Music 27, N-Zik 48, SoundPod 35, TwiMusic 30, ViMusic by 4 The People Media 23, ViMusic Rebirth 33, ViMusic Refresh 33, VMusic 34, WEST 24 |
 | Kreate | Kreate 36 and Kreate 3 schemas 1 to 6 |
 | SimpMusic | SimpMusic 1, 5, 10, 14, 19, 22, 26 and 33 |
 | Prism | Prism 13 |
 
-SoundPod 35 matches the ViMusic reader as a raw database. Its JSON export uses a separate format that Batcave cannot read.
+SoundPod 35 matches the ViMusic reader as a raw database. Its JSON export uses a separate format that Alfred cannot read.
 
-Kreate 3 shares a catalog across profiles. Batcave imports likes, playlists, history and bookmarks for the most recently active profile. Activate the profile you want before exporting.
+Kreate 3 shares a catalog across profiles. Alfred imports likes, playlists, history and bookmarks for the most recently active profile. Activate the profile you want before exporting.
 
-BitChord Replay JSON version 1 records monthly totals and the last time each track played that month. Batcave keeps the total listening time on each song and imports only those recorded timestamps. Individual play durations and earlier timestamps are unavailable. The JSON file limit is 32 MiB.
+BitChord Replay JSON version 1 records monthly totals and the last time each track played that month. Alfred keeps the total listening time on each song and imports only those recorded timestamps. Individual play durations and earlier timestamps are unavailable. The JSON file limit is 32 MiB.
 
-Auris, BitChard, ChordPlay, Dial, Laya, ReChord, Sonara, TuneTable and Zenith also export version 1 Replay data. Batcave reads BitChard favorites and playlists and Sonara playlists. For Auden version 2 it reads only the Replay section. MusicBeatSP encrypts listening history and requires a different reader.
+Auris, BitChard, ChordPlay, Dial, Laya, ReChord, Sonara, TuneTable and Zenith also export version 1 Replay data. Alfred reads BitChard favorites and playlists and Sonara playlists. For Auden version 2 it reads only the Replay section. MusicBeatSP encrypts listening history and requires a different reader.
 
 ## Diagnostics and privacy
 

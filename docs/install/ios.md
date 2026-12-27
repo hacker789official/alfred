@@ -2,7 +2,7 @@
 
 ## Requirements and download
 
-Use iOS or iPadOS 17 or later. Get `SimplyMusic.ipa` through [the project channels](README.md#get-the-package) and [verify its checksum](README.md#verify-a-download). The workflow signs the IPA ad hoc so sideloading tools keep its entitlements. Sign it for your device before installation.
+Use iOS or iPadOS 17 or later. Get `Alfred.ipa` through [the project channels](README.md#get-the-package) and [verify its checksum](README.md#verify-a-download). The workflow signs the IPA ad hoc so sideloading tools keep its entitlements. Sign it for your device before installation.
 
 ## Sideloading
 
@@ -13,15 +13,15 @@ Follow your tool's setup and refresh instructions. Its OS support and signing li
 - [Sideloadly](https://sideloadly.io/faq.html).
 - [TrollStore](https://github.com/opa334/TrollStore), only where its supported OS versions overlap this app's minimum.
 
-Use the same signing account and resulting bundle ID for updates. Check the expiry shown by the tool and refresh before it expires. Refresh renews signing; download a new IPA separately to update Batcave. Keep pairing files private.
+Use the same signing account and resulting bundle ID for updates. Check the expiry shown by the tool and refresh before it expires. Refresh renews signing; download a new IPA separately to update Alfred. Keep pairing files private.
 
-To receive updates in AltStore or SideStore, add the source `https://github.com/hacker789official/simply-music/releases/latest/download/simplymusic-altstore.json`. Each stable release regenerates it. Batcave also shows a notice once per new stable release and opens its release page; it does not install anything.
+To receive updates in AltStore or SideStore, add the source `https://github.com/hacker789official/alfred/releases/latest/download/alfred-altstore.json`. Each stable release regenerates it. Alfred also shows a notice once per new stable release and opens its release page; it does not install anything.
 
 ## Signing and entitlements
 
-The source bundle ID is `com.simplymusic.SimplyMusicApp`. Tools may rewrite it. The Xcode project defines the app and a WidgetKit extension. Both use the app group `group.com.simplymusic.SimplyMusicApp` to share playback state, playlists, recognition results and artwork. Re-sign both binaries with the same app group. Signing tools may rename the group, as SideStore does by appending the team ID; the app and the widget each read the renamed group from their embedded provisioning profile.
+The source bundle ID is `com.alfred.AlfredApp`. Tools may rewrite it. The Xcode project defines the app and a WidgetKit extension. Both use the app group `group.com.alfred.AlfredApp` to share playback state, playlists, recognition results and artwork. Re-sign both binaries with the same app group. Signing tools may rename the group, as SideStore does by appending the team ID; the app and the widget each read the renamed group from their embedded provisioning profile.
 
-`iosApp/Configuration/iosApp.entitlements` requests Associated Domains for `applinks:simplymusic.example`. `Info.plist` declares background audio and `simplymusic`/`simplymusic-auth` URL schemes. A signing profile may omit Associated Domains; do not assume HTTPS invitations work after re-signing. See [invitation delivery](../listen-together.md#invitation-links).
+`iosApp/Configuration/iosApp.entitlements` requests Associated Domains for `applinks:alfred.example`. `Info.plist` declares background audio and `alfred`/`alfred-auth` URL schemes. A signing profile may omit Associated Domains; do not assume HTTPS invitations work after re-signing. See [invitation delivery](../listen-together.md#invitation-links).
 
 For provisioning errors, record the entitlement named by the tool. Use a signing profile that includes the app group entitlement; do not remove the widget, app group or frameworks to bypass signing failures.
 

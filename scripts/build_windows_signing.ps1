@@ -4,9 +4,9 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $version = $env:APP_VERSION
 if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Test signing requires a numeric appVersion' }
-$installer = "simplymusic-installer-windows-x64-$version.exe"
-$bundle = "SimplyMusic-$version.msixbundle"
-$helper = 'simply-wv2-helper.exe'
+$installer = "alfred-installer-windows-x64-$version.exe"
+$bundle = "Alfred-$version.msixbundle"
+$helper = 'alfred-wv2-helper.exe'
 $architectures = @('x64', 'arm64')
 $kit = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" |
     Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
@@ -33,9 +33,9 @@ function Invoke-SdkTool([string]$Tool, [string[]]$Arguments) {
 function Confirm-Executables([string]$Directory) {
     $expected = @{
         $installer = 0x8664
-        'x64/SimplyMusic.exe' = 0x8664
+        'x64/Alfred.exe' = 0x8664
         "x64/$helper" = 0x8664
-        'arm64/SimplyMusic.exe' = 0xAA64
+        'arm64/Alfred.exe' = 0xAA64
         "arm64/$helper" = 0xAA64
     }
     $root = (Resolve-Path $Directory).Path
@@ -46,7 +46,7 @@ function Confirm-Executables([string]$Directory) {
         if (!$expected.ContainsKey($name)) { throw "Unexpected file: $name" }
         $info = $file.VersionInfo
         Write-Host "${name}: $($info.ProductName) $($info.ProductVersion)"
-        if ($info.ProductName -cne 'SimplyMusic' -or $info.ProductVersion -cne $version) {
+        if ($info.ProductName -cne 'Alfred' -or $info.ProductVersion -cne $version) {
             throw "Unexpected product metadata for $name"
         }
         $reader = [IO.BinaryReader]::new($file.OpenRead())
@@ -69,7 +69,7 @@ if ($Step -eq 'stage') {
         if ($archives.Count -ne 1) { throw "Expected one $arch ZIP" }
         [IO.Compression.ZipFile]::ExtractToDirectory($archives[0].FullName, "$PWD/apps/$arch")
         New-Item -ItemType Directory "unsigned/$arch" | Out-Null
-        Copy-Item "apps/$arch/SimplyMusic.exe" "unsigned/$arch"
+        Copy-Item "apps/$arch/Alfred.exe" "unsigned/$arch"
         Copy-Item (Get-LoginHelper "apps/$arch") "unsigned/$arch"
     }
     Confirm-Executables 'unsigned'
@@ -99,10 +99,10 @@ function New-Msix([string]$Arch) {
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
          xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
          IgnorableNamespaces="uap rescap">
-  <Identity Name="SimplyMusic.SimplyMusic.Test" Publisher="$publisher" Version="$version.0" ProcessorArchitecture="$Arch"/>
+  <Identity Name="Alfred.Alfred.Test" Publisher="$publisher" Version="$version.0" ProcessorArchitecture="$Arch"/>
   <Properties>
-    <DisplayName>SimplyMusic Test</DisplayName>
-    <PublisherDisplayName>SimplyMusic</PublisherDisplayName>
+    <DisplayName>Alfred Test</DisplayName>
+    <PublisherDisplayName>Alfred</PublisherDisplayName>
     <Logo>Assets\Logo50.png</Logo>
   </Properties>
   <Dependencies>
@@ -110,15 +110,15 @@ function New-Msix([string]$Arch) {
   </Dependencies>
   <Resources><Resource Language="$language"/></Resources>
   <Applications>
-    <Application Id="SimplyMusic" Executable="SimplyMusic.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="Batcave Test" Description="SimplyMusic" BackgroundColor="transparent"
+    <Application Id="Alfred" Executable="Alfred.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Alfred Test" Description="Alfred" BackgroundColor="transparent"
           Square44x44Logo="Assets\Logo44.png" Square150x150Logo="Assets\Logo150.png"/>
     </Application>
   </Applications>
   <Capabilities><rescap:Capability Name="runFullTrust"/></Capabilities>
 </Package>
 "@ | Set-Content "$app/AppxManifest.xml" -Encoding utf8NoBOM
-    Invoke-SdkTool 'makeappx' @('pack', '/d', $app, '/p', "msix/SimplyMusic-$Arch.msix", '/h', 'SHA256')
+    Invoke-SdkTool 'makeappx' @('pack', '/d', $app, '/p', "msix/Alfred-$Arch.msix", '/h', 'SHA256')
 }
 
 $store = [Security.Cryptography.X509Certificates.X509Store]::new('Root', 'LocalMachine')
@@ -133,13 +133,13 @@ try {
         foreach ($arch in $architectures) {
             $app = "apps/$arch"
             $target = Get-LoginHelper $app
-            Copy-Item "signed/$arch/SimplyMusic.exe" "$app/SimplyMusic.exe" -Force
+            Copy-Item "signed/$arch/Alfred.exe" "$app/Alfred.exe" -Force
             Copy-Item "signed/$arch/$helper" $target -Force
-            Confirm-Signature "$app/SimplyMusic.exe"
+            Confirm-Signature "$app/Alfred.exe"
             Confirm-Signature $target
             (Get-FileHash $target -Algorithm SHA256).Hash.ToLowerInvariant() |
                 Set-Content "$target.sha256" -Encoding ascii -NoNewline
-            [IO.Compression.ZipFile]::CreateFromDirectory("$PWD/$app", "$PWD/test-packages/SimplyMusic-$arch.zip")
+            [IO.Compression.ZipFile]::CreateFromDirectory("$PWD/$app", "$PWD/test-packages/Alfred-$arch.zip")
             New-Msix $arch
         }
         Invoke-SdkTool 'makeappx' @('bundle', '/d', 'msix', '/p', "bundle/$bundle", '/bv', "$version.0")

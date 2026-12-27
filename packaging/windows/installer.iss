@@ -1,14 +1,14 @@
-; Builds SimplyMusic-Setup-windows-x64.exe from the unpacked portable ZIP.
+; Builds Alfred-Setup-windows-x64.exe from the unpacked portable ZIP.
 [Setup]
-AppId=SimplyMusicDesktop
-AppName=Batcave
+AppId=AlfredDesktop
+AppName=Alfred
 AppVersion={#AppVersion}
-DefaultDirName={localappdata}\Programs\Batcave
+DefaultDirName={localappdata}\Programs\Alfred
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\..\out
-OutputBaseFilename=SimplyMusic-Setup-windows-x64
+OutputBaseFilename=Alfred-Setup-windows-x64
 Compression=lzma2
 SolidCompression=yes
 
@@ -16,8 +16,8 @@ SolidCompression=yes
 Source: "..\..\portable\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Batcave"; Filename: "{app}\SimplyMusic.exe"
-Name: "{autodesktop}\Batcave"; Filename: "{app}\SimplyMusic.exe"
+Name: "{autoprograms}\Alfred"; Filename: "{app}\Alfred.exe"
+Name: "{autodesktop}\Alfred"; Filename: "{app}\Alfred.exe"
 
 [Run]
-Filename: "{app}\SimplyMusic.exe"; Description: "Start Batcave"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Alfred.exe"; Description: "Start Alfred"; Flags: nowait postinstall skipifsilent

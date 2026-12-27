@@ -53,7 +53,7 @@ class SerializationMetadataTest(unittest.TestCase):
     def test_companions_generics_sealed_enums_objects_and_old_serializers(self):
         classes = {}
         for kind in ('Request', 'Sealed', 'Enum', 'Generic', 'Named'):
-            name = 'com/simplymusic/models/' + kind
+            name = 'com/alfred/models/' + kind
             companion = name + ('$Factory' if kind == 'Named' else '$Companion')
             arity = 2 if kind == 'Generic' else 0
             classes[name] = class_file(name, [('Factory' if kind == 'Named' else 'Companion', f'L{companion};', 25)])
@@ -63,14 +63,14 @@ class SerializationMetadataTest(unittest.TestCase):
             # Ignore unrelated overloads with the same name and wrong return/argument types.
             methods += [('serializer', '()Ljava/lang/String;', 1), ('serializer', '(I)' + SERIALIZER, 1)]
             classes[companion] = class_file(companion, methods=methods, annotations=[NAMED_COMPANION] if kind == 'Named' else [])
-        obj = 'com/simplymusic/models/Object'
+        obj = 'com/alfred/models/Object'
         classes[obj] = class_file(obj, [('INSTANCE', f'L{obj};', 25)], [('serializer', '()' + SERIALIZER, 17)])
-        old = 'com/simplymusic/models/Old'
+        old = 'com/alfred/models/Old'
         classes[old] = class_file(old)
         classes[old + '$$serializer'] = class_file(old + '$$serializer', [('INSTANCE', f'L{old}$$serializer;', 25)])
-        poly = 'com/simplymusic/models/Polymorphic'
+        poly = 'com/alfred/models/Polymorphic'
         classes[poly] = class_file(poly, annotations=[POLYMORPHIC])
-        classes['com/simplymusic/models/Unrelated'] = class_file('com/simplymusic/models/Unrelated')
+        classes['com/alfred/models/Unrelated'] = class_file('com/alfred/models/Unrelated')
         classes['other/Outside$$serializer'] = b'not a class file'
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -82,24 +82,24 @@ class SerializationMetadataTest(unittest.TestCase):
             result = generate([jar], output)
             entries = {entry['type']: entry for entry in result['reflection']}
             self.assertEqual(len(entries), 14)
-            self.assertEqual(entries['com.simplymusic.models.Request']['fields'], [{'name': 'Companion'}])
-            self.assertEqual(entries['com.simplymusic.models.Generic$Companion']['methods'], [
+            self.assertEqual(entries['com.alfred.models.Request']['fields'], [{'name': 'Companion'}])
+            self.assertEqual(entries['com.alfred.models.Generic$Companion']['methods'], [
                 {'name': 'serializer', 'parameterTypes': ['kotlinx.serialization.KSerializer'] * 2},
                 {'name': 'serializer', 'parameterTypes': []},
             ])
-            self.assertTrue(entries['com.simplymusic.models.Object']['allDeclaredFields'])
-            self.assertTrue(entries['com.simplymusic.models.Object']['allPublicMethods'])
-            self.assertEqual(entries['com.simplymusic.models.Object']['fields'], [{'name': 'INSTANCE'}])
-            self.assertEqual(entries['com.simplymusic.models.Old$$serializer']['fields'], [{'name': 'INSTANCE'}])
-            self.assertTrue(entries['com.simplymusic.models.Named']['allDeclaredFields'])
+            self.assertTrue(entries['com.alfred.models.Object']['allDeclaredFields'])
+            self.assertTrue(entries['com.alfred.models.Object']['allPublicMethods'])
+            self.assertEqual(entries['com.alfred.models.Object']['fields'], [{'name': 'INSTANCE'}])
+            self.assertEqual(entries['com.alfred.models.Old$$serializer']['fields'], [{'name': 'INSTANCE'}])
+            self.assertTrue(entries['com.alfred.models.Named']['allDeclaredFields'])
             manifest = (output / MANIFEST).read_text()
-            self.assertIn('com.simplymusic.models.Generic\t2\n', manifest)
+            self.assertIn('com.alfred.models.Generic\t2\n', manifest)
             self.assertEqual(len(manifest.splitlines()), 8)
             self.assertNotIn(directory, json.dumps(result))
             self.assertEqual(json.loads((output / 'reachability-metadata.json').read_text()), result)
 
     def test_protobuf_lite_messages_register_fields_and_allocation(self):
-        message = 'com/simplymusic/music/listentogether/proto/Listentogether$Envelope'
+        message = 'com/alfred/music/listentogether/proto/Listentogether$Envelope'
         builder = message + '$Builder'
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -114,7 +114,7 @@ class SerializationMetadataTest(unittest.TestCase):
     def test_class_directories_precedence_and_reproducible_output(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            name = 'com/simplymusic/Request'
+            name = 'com/alfred/Request'
             source = root / 'classes' / (name + '.class')
             source.parent.mkdir(parents=True)
             source.write_bytes(class_file(name, annotations=[POLYMORPHIC]))
@@ -124,7 +124,7 @@ class SerializationMetadataTest(unittest.TestCase):
             first = generate([root / 'classes', jar], root / 'config')
             second = generate([root / 'classes', jar], root / 'config')
             self.assertEqual(first, second)
-            self.assertEqual(first['reflection'][0]['type'], 'com.simplymusic.Request')
+            self.assertEqual(first['reflection'][0]['type'], 'com.alfred.Request')
             (root / 'classpath.txt').write_text(str(jar))
             args = native_image.arguments(root, root, root / 'image', 'linux-x64')
             config = next(arg for arg in args if arg.startswith('-H:ConfigurationFileDirectories='))
@@ -139,15 +139,15 @@ class SerializationMetadataTest(unittest.TestCase):
             jar = root / 'annotations.jar'
             with zipfile.ZipFile(jar, 'w') as archive:
                 for kind, serializer in [('Poly', 'PolymorphicSerializer'), ('Custom', 'CustomSerializer')]:
-                    name = 'com/simplymusic/' + kind
+                    name = 'com/alfred/' + kind
                     archive.writestr(name + '.class', class_file(name, annotations=[
                         (SERIALIZABLE, 'Lkotlinx/serialization/' + serializer + ';'),
                     ]))
             result = generate([jar], root / 'config')
-            self.assertEqual([entry['type'] for entry in result['reflection']], ['com.simplymusic.Poly'])
+            self.assertEqual([entry['type'] for entry in result['reflection']], ['com.alfred.Poly'])
 
     def test_malformed_classes_fail_instead_of_silently_omitting_models(self):
-        for data in (b'nope', b'\xca\xfe\xba\xbe', class_file('com/simplymusic/Test')[:-1]):
+        for data in (b'nope', b'\xca\xfe\xba\xbe', class_file('com/alfred/Test')[:-1]):
             with self.assertRaises(ValueError):
                 read_class(data)
 

@@ -1,19 +1,19 @@
-package com.simplymusic.desktop.experiment
+package com.alfred.desktop.experiment
 
-import com.simplymusic.desktop.state.playback.PlayerState
-import com.simplymusic.desktop.utils.DesktopUrlHandler
-import com.simplymusic.shared.model.SongItem
+import com.alfred.desktop.state.playback.PlayerState
+import com.alfred.desktop.utils.DesktopUrlHandler
+import com.alfred.shared.model.SongItem
 import java.io.File
 import kotlin.concurrent.thread
-import com.simplymusic.desktop.main as desktopMain
+import com.alfred.desktop.main as desktopMain
 
 fun main(args: Array<String>) {
     System.getProperties().putIfAbsent("skiko.gpu.resourceCacheLimit", "32m")
     System.getProperties().putIfAbsent("kotlinx.coroutines.scheduler.core.pool.size", "4")
     System.getProperties().putIfAbsent("kotlinx.coroutines.io.parallelism", "8")
-    val media = System.getProperty("simplymusic.experiment.media")
+    val media = System.getProperty("alfred.experiment.media")
     if (media != null) {
-        val trigger = File(requireNotNull(System.getProperty("simplymusic.experiment.trigger")))
+        val trigger = File(requireNotNull(System.getProperty("alfred.experiment.trigger")))
         thread(name = "native-image-playback-probe", isDaemon = true) {
             try {
                 while (!trigger.isFile) Thread.sleep(50)

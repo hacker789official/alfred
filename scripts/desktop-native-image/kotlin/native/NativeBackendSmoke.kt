@@ -1,10 +1,10 @@
-package com.simplymusic.desktop.nativeimage
+package com.alfred.desktop.nativeimage
 
-import com.simplymusic.desktop.utils.configureDesktopSentry
-import com.simplymusic.desktop.utils.isDesktopPlatformSupported
-import com.simplymusic.desktop.window.jna.User32Extend
-import com.simplymusic.desktop.window.jna.structure.MENUITEMINFO
-import com.simplymusic.desktop.window.jna.structure.windowsBuildNumber
+import com.alfred.desktop.utils.configureDesktopSentry
+import com.alfred.desktop.utils.isDesktopPlatformSupported
+import com.alfred.desktop.window.jna.User32Extend
+import com.alfred.desktop.window.jna.structure.MENUITEMINFO
+import com.alfred.desktop.window.jna.structure.windowsBuildNumber
 import com.sun.jna.Pointer
 import com.sun.jna.platform.win32.Advapi32Util
 import com.sun.jna.platform.win32.COM.COMUtils
@@ -49,7 +49,7 @@ private class SerializationProbeType(
 private fun serializationSmoke() {
     val manifest =
         checkNotNull(
-            Thread.currentThread().contextClassLoader.getResourceAsStream("simplymusic-serialization-types.tsv"),
+            Thread.currentThread().contextClassLoader.getResourceAsStream("alfred-serialization-types.tsv"),
         )
     val types = manifest.bufferedReader().use { it.readLines() }
     check(types.isNotEmpty())

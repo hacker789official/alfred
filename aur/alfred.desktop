@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Alfred
+Comment=YouTube Music desktop client
+Exec=/usr/bin/alfred %u
+Icon=alfred
+Terminal=false
+StartupWMClass=com.alfred.desktop
+Categories=AudioVideo;Player;
+MimeType=x-scheme-handler/alfred;x-scheme-handler/alfred-auth;

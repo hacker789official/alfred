@@ -3,7 +3,7 @@ let
   asset = release.darwin.${stdenvNoCC.hostPlatform.system};
 in
 stdenvNoCC.mkDerivation {
-  pname = "simplymusic";
+  pname = "alfred";
   inherit (release) version;
   src = fetchurl { inherit (asset) url hash; };
   # The DMG is HFS+. 7zz keeps the runtime's symlinks with -snld.
@@ -22,21 +22,21 @@ stdenvNoCC.mkDerivation {
   installPhase = ''
     runHook preInstall
     mkdir -p $out/Applications $out/bin
-    cp -R unpacked/SimplyMusic/SimplyMusic.app $out/Applications/
+    cp -R unpacked/Alfred/Alfred.app $out/Applications/
     # The jpackage launcher finds its runtime relative to its own path, so it is called rather than linked.
-    cat > $out/bin/simplymusic <<SH
+    cat > $out/bin/alfred <<SH
     #!/bin/sh
-    exec "$out/Applications/SimplyMusic.app/Contents/MacOS/SimplyMusic" "\$@"
+    exec "$out/Applications/Alfred.app/Contents/MacOS/Alfred" "\$@"
     SH
-    chmod +x $out/bin/simplymusic
+    chmod +x $out/bin/alfred
     runHook postInstall
   '';
   meta = {
     description = "YouTube Music desktop client";
-    homepage = "https://github.com/hacker789official/simply-music";
+    homepage = "https://github.com/hacker789official/alfred";
     license = lib.licenses.gpl3;
     platforms = [ "aarch64-darwin" "x86_64-darwin" ];
     sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
-    mainProgram = "simplymusic";
+    mainProgram = "alfred";
   };
 }

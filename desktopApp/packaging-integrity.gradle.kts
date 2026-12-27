@@ -20,7 +20,7 @@ val currentOperatingSystem =
     org.gradle.internal.os.OperatingSystem
         .current()
 val isArm64 =
-    providers.gradleProperty("simplymusic.desktop.arch").orElse(System.getProperty("os.arch")).get().lowercase().let {
+    providers.gradleProperty("alfred.desktop.arch").orElse(System.getProperty("os.arch")).get().lowercase().let {
         it.contains("aarch64") || it.contains("arm64")
     }
 val platform =
@@ -88,7 +88,7 @@ abstract class PatchDmgAppearanceTask : DefaultTask() {
     ) {
         val workDir =
             Files
-                .createTempDirectory(dmgFile.parentFile.toPath(), "simplymusic-bg-")
+                .createTempDirectory(dmgFile.parentFile.toPath(), "alfred-bg-")
                 .toFile()
         val rwDmg = File(workDir, "writable.dmg")
         val patchedDmg = File(workDir, "patched.dmg")
@@ -133,7 +133,7 @@ abstract class PatchDmgAppearanceTask : DefaultTask() {
                       set icon size of theViewOptions to 128
                       set background picture of theViewOptions to POSIX file "$bgTiffPath"
                       -- Positions match the artwork blob centres (left app, right Applications).
-                      set position of item "SimplyMusic.app" of targetDisk to {163, 200}
+                      set position of item "Alfred.app" of targetDisk to {163, 200}
                       set position of item "Applications" of targetDisk to {497, 189}
                       update targetDisk without registering applications
                       delay 5
@@ -207,7 +207,7 @@ tasks
             it.name == "createReleaseDistributable" ||
             it.name.startsWith("packageRelease")
     }.configureEach {
-        if (providers.gradleProperty("simplymusic.verifyPackaging").map(String::toBooleanStrict).getOrElse(true)) {
+        if (providers.gradleProperty("alfred.verifyPackaging").map(String::toBooleanStrict).getOrElse(true)) {
             dependsOn(":shared:verifyDesktopJarIntegrity")
         }
     }
@@ -236,13 +236,13 @@ private class VerifyReleaseDistributableAction(
         check(listOf(baseArchive, windowsBaseArchive).any { it.isFile && it.length() > 0 }) {
             "Release distributable must contain a base CDS archive"
         }
-        val launcherConfig = root.walkTopDown().single { it.name == "SimplyMusic.cfg" }.readText()
+        val launcherConfig = root.walkTopDown().single { it.name == "Alfred.cfg" }.readText()
         listOf(
             "-Xshare:auto",
             "-XX:+VerifySharedSpaces",
             "-XX:+AutoCreateSharedArchive",
             "-XX:SharedArchiveFile=",
-            "-Dsimplymusic.cds.cache=",
+            "-Dalfred.cds.cache=",
         ).forEach { option ->
             check(launcherConfig.contains("java-options=$option")) { "Release launcher is missing $option" }
         }
@@ -288,7 +288,7 @@ private class VerifyReleaseDistributableAction(
         check(packagedEntries.none { it == "romanization/mandarin.bin" || it.startsWith("com/atilika/kuromoji/") }) {
             "Release distributable contains retired romanization assets"
         }
-        val resourcePrefix = "composeResources/com.simplymusic.shared.generated.resources/files/licenses/glyphmind/"
+        val resourcePrefix = "composeResources/com.alfred.shared.generated.resources/files/licenses/glyphmind/"
         val missingLicenses =
             glyphmindLicenses
                 .walkTopDown()
@@ -359,18 +359,18 @@ private class VerifyReleaseDistributableAction(
         }
         val requiredEntryClasses =
             listOf(
-                "com/simplymusic/desktop/MainKt.class",
-                "com/simplymusic/desktop/window/DesktopMainDispatcherFactory.class",
-                "com/simplymusic/shared/db/MusicDatabase_Impl.class",
+                "com/alfred/desktop/MainKt.class",
+                "com/alfred/desktop/window/DesktopMainDispatcherFactory.class",
+                "com/alfred/shared/db/MusicDatabase_Impl.class",
             )
         val missingRequired = requiredEntryClasses.filterNot { it in packagedEntries }
         if (missingRequired.isNotEmpty()) {
             throw GradleException("Release distributable is missing required desktop classes: $missingRequired")
         }
-        check(packagedEntries.any { it.startsWith("com/simplymusic/desktop/") && it.endsWith(".class") }) {
+        check(packagedEntries.any { it.startsWith("com/alfred/desktop/") && it.endsWith(".class") }) {
             "Release distributable contains no desktop application classes"
         }
-        check(packagedEntries.any { it.startsWith("com/simplymusic/shared/") && it.endsWith(".class") }) {
+        check(packagedEntries.any { it.startsWith("com/alfred/shared/") && it.endsWith(".class") }) {
             "Release distributable contains no shared application classes"
         }
     }
@@ -432,7 +432,7 @@ val verifyReleaseDistributableJars =
 tasks
     .matching { it.name in setOf("assembleWindowsRelease", "packageReleaseDmg", "packageReleaseAppImage") }
     .configureEach {
-        if (providers.gradleProperty("simplymusic.verifyPackaging").map(String::toBooleanStrict).getOrElse(true)) {
+        if (providers.gradleProperty("alfred.verifyPackaging").map(String::toBooleanStrict).getOrElse(true)) {
             dependsOn(verifyReleaseDistributableJars)
         }
     }

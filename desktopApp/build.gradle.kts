@@ -57,7 +57,7 @@ val currentOperatingSystem =
         .current()
 val targetArchitecture =
     providers
-        .gradleProperty("simplymusic.desktop.arch")
+        .gradleProperty("alfred.desktop.arch")
         .orElse(System.getProperty("os.arch"))
         .get()
         .lowercase()
@@ -112,12 +112,12 @@ configurations.matching { it.name.startsWith("jvm") }.configureEach {
     exclude(group = "org.jetbrains.kotlin", module = "kotlin-reflect")
 }
 
-group = "com.simplymusic"
+group = "com.alfred"
 val appVersion = providers.gradleProperty("appVersion").get()
 version = appVersion
 
 // Nightly versions carry their commit as build metadata. scripts/desktop-native-image/package.py applies the same rule.
-val linuxAppId = if (Regex("""\+[0-9a-f]{7,}$""").containsMatchIn(appVersion)) "com.simplymusic.desktop.nightly" else "com.simplymusic.desktop"
+val linuxAppId = if (Regex("""\+[0-9a-f]{7,}$""").containsMatchIn(appVersion)) "com.alfred.desktop.nightly" else "com.alfred.desktop"
 extra["linuxAppId"] = linuxAppId
 
 val desktopMemoryJvmArgs =
@@ -234,7 +234,7 @@ tasks.matching { it.name == "proguardReleaseJars" }.configureEach {
                 }
             }
             // Compose unpacks skiko-* JARs for the host; cross-target natives are already loose packaging inputs.
-            val target = if (isSkikoRuntime) File(jar.parentFile, "simplymusic-${jar.name}") else jar
+            val target = if (isSkikoRuntime) File(jar.parentFile, "alfred-${jar.name}") else jar
             Files.move(stripped.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
             if (target != jar) jar.delete()
         }
@@ -403,7 +403,7 @@ val nativeResourcesDir = layout.buildDirectory.dir("native-resources")
 val generateLoginHelperChecksum =
     tasks.register("generateLoginHelperChecksum") {
         // A file collection, because the helper is built separately and is absent outside Windows packaging.
-        val helper = files("src/desktopMain/resources/windows/simply-wv2-helper.exe")
+        val helper = files("src/desktopMain/resources/windows/alfred-wv2-helper.exe")
         inputs.files(helper).withPropertyName("loginHelper").withPathSensitivity(PathSensitivity.RELATIVE)
         val outputDir = loginHelperChecksumDir
         outputs.dir(outputDir).withPropertyName("outputDirectory")
@@ -428,7 +428,7 @@ val syncExternalResources =
         into(nativeResourcesDir)
 
         from(project.file("src/desktopMain/resources")) {
-            include("windows/*.dll", "windows/simply-wv2-helper.exe", "linux/*.so", "macos/*.dylib")
+            include("windows/*.dll", "windows/alfred-wv2-helper.exe", "linux/*.so", "macos/*.dylib")
         }
 
         if (platform == "win") {
@@ -492,8 +492,8 @@ tasks.withType<JavaExec>().configureEach {
             !providers.environmentVariable("WAYLAND_DISPLAY").orNull.isNullOrBlank() ||
                 (!runtimeDir.isNullOrBlank() && File(runtimeDir, "wayland-0").exists())
         val wantsWayland =
-            providers.environmentVariable("SIMPLYMUSIC_USE_WAYLAND").orNull == "1" ||
-                providers.environmentVariable("SIMPLYMUSIC_USE_WAKEFIELD").orNull == "1"
+            providers.environmentVariable("ALFRED_USE_WAYLAND").orNull == "1" ||
+                providers.environmentVariable("ALFRED_USE_WAKEFIELD").orNull == "1"
         val gdkBackend =
             providers.environmentVariable("GDK_BACKEND").orNull
                 ?: when {
@@ -615,7 +615,7 @@ tasks.withType<JavaExec>().configureEach {
             }
             detectCursorSize()?.let { size ->
                 environment("XCURSOR_SIZE", size)
-                environment("SIMPLYMUSIC_CURSOR_CONFIGURED", "1")
+                environment("ALFRED_CURSOR_CONFIGURED", "1")
             }
         }
     }
@@ -646,7 +646,7 @@ val sentryDebugMetaProperties = layout.buildDirectory.file("generated/sentry/sen
 val sentryBundleId =
     run {
         val root = rootDir
-        val identity = "com.simplymusic.desktop:$platform:$appVersion"
+        val identity = "com.alfred.desktop:$platform:$appVersion"
         val sources =
             fileTree(root) {
                 include("desktopApp/src/jvmMain/kotlin/**")
@@ -702,7 +702,7 @@ tasks.named<ProcessResources>("jvmProcessResources") {
 }
 
 compose.resources {
-    packageOfResClass = "com.simplymusic.desktop.generated.resources"
+    packageOfResClass = "com.alfred.desktop.generated.resources"
 }
 
 val desktopModuleJvmArgs =
@@ -812,11 +812,11 @@ compose.desktop {
             }
         }
 
-        mainClass = "com.simplymusic.desktop.MainKt"
+        mainClass = "com.alfred.desktop.MainKt"
         if (!isAndroidOnlyBuild) {
             javaHome =
                 (
-                    providers.gradleProperty("simplymusic.desktop.javaHome").orNull?.let { home ->
+                    providers.gradleProperty("alfred.desktop.javaHome").orNull?.let { home ->
                         val release = Properties().apply { file("$home/release").inputStream().use(::load) }
                         val architecture = release.getProperty("OS_ARCH").trim('"')
                         val expectedArchitectures = if (isArm64) setOf("aarch64", "arm64") else setOf("x86_64", "amd64")
@@ -840,9 +840,9 @@ compose.desktop {
                 "-Dorg.slf4j.simpleLogger.log.org.freedesktop.dbus=warn",
                 "-XX:ErrorFile=${
                     when (platform) {
-                        "linux" -> "\$SIMPLYMUSIC_JVM_ERROR_FILE"
-                        "win" -> "\$USERPROFILE/.local/state/simplymusic/logs/hs_err_pid%p.log"
-                        else -> "\$HOME/.local/state/simplymusic/logs/hs_err_pid%p.log"
+                        "linux" -> "\$ALFRED_JVM_ERROR_FILE"
+                        "win" -> "\$USERPROFILE/.local/state/alfred/logs/hs_err_pid%p.log"
+                        else -> "\$HOME/.local/state/alfred/logs/hs_err_pid%p.log"
                     }
                 }",
             ) + desktopModuleJvmArgs + desktopMemoryJvmArgs
@@ -853,7 +853,7 @@ compose.desktop {
                 "mac" -> targetFormats(TargetFormat.Dmg)
                 else -> targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage)
             }
-            packageName = "SimplyMusic"
+            packageName = "Alfred"
             val versionMatch =
                 Regex("""^(\d+)\.(\d+)\.(\d+)(?:-[A-Za-z0-9][A-Za-z0-9._-]*)?(?:\+[0-9A-Za-z.-]+)?$""")
                     .matchEntire(appVersion)
@@ -878,9 +878,9 @@ compose.desktop {
                 } else {
                     versionComponents.joinToString(".")
                 }
-            description = "Batcave"
-            copyright = "© 2026 Batcave"
-            vendor = "Batcave"
+            description = "Alfred"
+            copyright = "© 2026 Alfred"
+            vendor = "Alfred"
 
             appResourcesRootDir.set(nativeResourcesDir)
 
@@ -906,14 +906,14 @@ compose.desktop {
                 jvmArgs += listOf("-Djava.locale.providers=CLDR,SPI", "-Dwebkit.disable.dmabuf.renderer=1")
             }
             macOS {
-                bundleID = "com.simplymusic.desktop"
+                bundleID = "com.alfred.desktop"
                 // Bytedeco's FFmpeg dylibs are built for macOS 15; older systems fail to load them at playback.
                 minimumSystemVersion = "15.0"
                 infoPlist {
                     extraKeysRawXml =
                         """
                         <key>NSLocalNetworkUsageDescription</key>
-                        <string>SimplyMusic uses the local network to find and control casting devices.</string>
+                        <string>Alfred uses the local network to find and control casting devices.</string>
                         <key>NSBonjourServices</key>
                         <array>
                             <string>_fcast._tcp</string>
@@ -923,11 +923,11 @@ compose.desktop {
                         <array>
                             <dict>
                                 <key>CFBundleURLName</key>
-                                <string>SimplyMusic URL</string>
+                                <string>Alfred URL</string>
                                 <key>CFBundleURLSchemes</key>
                                 <array>
-                                    <string>simplymusic</string>
-                                    <string>simplymusic-auth</string>
+                                    <string>alfred</string>
+                                    <string>alfred-auth</string>
                                 </array>
                             </dict>
                         </array>
@@ -935,7 +935,7 @@ compose.desktop {
                 }
                 iconFile.set(project.file("src/desktopMain/resources/logo.icns"))
                 dmgPackageVersion = packageVersion
-                dockName = "Batcave"
+                dockName = "Alfred"
             }
         }
     }
@@ -943,9 +943,9 @@ compose.desktop {
 
 val cdsCache =
     when (platform) {
-        "win" -> "\$LOCALAPPDATA/SimplyMusic/cache"
-        "mac" -> "\$HOME/Library/Caches/com.simplymusic.desktop"
-        else -> "\$SIMPLYMUSIC_CDS_CACHE"
+        "win" -> "\$LOCALAPPDATA/Alfred/cache"
+        "mac" -> "\$HOME/Library/Caches/com.alfred.desktop"
+        else -> "\$ALFRED_CDS_CACHE"
     }
 // Compose assigns launcherJvmArgs while registering its tasks after project evaluation.
 afterEvaluate {
@@ -962,7 +962,7 @@ afterEvaluate {
         }
         if (name.startsWith("createReleaseDistributable") || name.startsWith("packageRelease")) {
             launcherJvmArgs.addAll(
-                "-Dsimplymusic.cds.cache=$cdsCache",
+                "-Dalfred.cds.cache=$cdsCache",
                 "-Xshare:auto",
                 "-XX:+VerifySharedSpaces",
                 "-XX:+AutoCreateSharedArchive",

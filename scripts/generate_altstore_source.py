@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Write an AltStore/SideStore source for a stable release IPA.
 
-The release publishes it as `simplymusic-altstore.json`, so the stable source URL is
-https://github.com/hacker789official/simply-music/releases/latest/download/simplymusic-altstore.json.
+The release publishes it as `alfred-altstore.json`, so the stable source URL is
+https://github.com/hacker789official/alfred/releases/latest/download/alfred-altstore.json.
 """
 
 import argparse
@@ -10,21 +10,21 @@ import datetime
 import json
 from pathlib import Path
 
-BUNDLE_ID = "com.simplymusic.SimplyMusicApp"
+BUNDLE_ID = "com.alfred.AlfredApp"
 MIN_OS_VERSION = "15.0"
 
 
 def source(repository: str, version: str, ipa: Path, date: str) -> dict:
     raw = f"https://raw.githubusercontent.com/{repository}/v{version}"
     return {
-        "name": "SimplyMusic",
-        "identifier": "com.simplymusic.source",
+        "name": "Alfred",
+        "identifier": "com.alfred.source",
         "website": f"https://github.com/{repository}",
         "apps": [
             {
-                "name": "SimplyMusic",
+                "name": "Alfred",
                 "bundleIdentifier": BUNDLE_ID,
-                "developerName": "SimplyMusic",
+                "developerName": "Alfred",
                 "localizedDescription": "A Material Design YouTube Music client.",
                 "iconURL": f"{raw}/fastlane/metadata/android/en-US/images/icon.png",
                 "versions": [

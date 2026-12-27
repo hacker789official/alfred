@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Batcave: music, sharpened to black and gold</title><meta name="description" content="A Kotlin Multiplatform music player for Windows and Android with synced lyrics, offline playback and playlist import."><meta name="theme-color" content="#000000">
-<meta property="og:title" content="Batcave: music, sharpened to black and gold"><meta property="og:description" content="A Kotlin Multiplatform music player for Windows and Android with synced lyrics, offline playback and playlist import."><meta property="og:type" content="website">
-<meta name="twitter:card" content="summary"><meta name="twitter:title" content="Batcave: music, sharpened to black and gold"><meta name="twitter:description" content="A Kotlin Multiplatform music player for Windows and Android with synced lyrics, offline playback and playlist import.">
+<title>Alfred: music, sharpened to black and gold</title><meta name="description" content="A Kotlin Multiplatform music player for Windows and Android with synced lyrics, offline playback and playlist import."><meta name="theme-color" content="#000000">
+<meta property="og:title" content="Alfred: music, sharpened to black and gold"><meta property="og:description" content="A Kotlin Multiplatform music player for Windows and Android with synced lyrics, offline playback and playlist import."><meta property="og:type" content="website">
+<meta name="twitter:card" content="summary"><meta name="twitter:title" content="Alfred: music, sharpened to black and gold"><meta name="twitter:description" content="A Kotlin Multiplatform music player for Windows and Android with synced lyrics, offline playback and playlist import.">
 <link rel="icon" href="assets/icon.svg"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
 <style>:root{color-scheme:dark;--g:#d4af37;--h:#f3d27a;--t:#f5f2eb;--m:#a39e93;--l:rgba(212,175,55,.16)}
 *{box-sizing:border-box;margin:0}html{scroll-behavior:smooth;scroll-padding-top:80px}
@@ -25,17 +25,17 @@ dialog{margin:auto;background:#111;color:var(--t);border:1px solid var(--l);bord
 .js .r{opacity:0;transform:translateY(16px);transition:.6s}.js .r.on{opacity:1;transform:none}
 @media(max-width:800px){.hero,.grid{grid-template-columns:1fr}.wide{grid-column:auto}nav a.l{display:none}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}.js .r{opacity:1;transform:none}}</style></head><body>
-<nav><div class="wrap"><img src="assets/icon.svg" alt=""><b>BATCAVE</b><a class="l" href="#features">Features</a><a class="l" href="#stack">Stack</a><a class="btn" href="#download">Download</a></div></nav>
+<nav><div class="wrap"><img src="assets/icon.svg" alt=""><b>ALFRED</b><a class="l" href="#features">Features</a><a class="l" href="#stack">Stack</a><a class="btn" href="#download">Download</a></div></nav>
 <main class="wrap">
 <section class="hero"><div><h1>Music, sharpened to black and gold.</h1><p>A focused Kotlin Multiplatform player for Windows and Android, with synced lyrics, offline playback and playlist import.</p>
 <button class="btn" id="smart">Download for Windows</button><a class="btn ghost" id="src" href="#stack">View on GitHub</a><p id="ver"></p>
 <div class="pills"><span>Kotlin Multiplatform</span><span>Gold &amp; Pure Black</span><span>Performance Mode</span><span>Local-First</span></div></div>
-<img src="assets/batcave.png" alt="Batcave emblem: a mechanical bat wrapped around a music note" width="1024" height="1024"></section>
+<img src="assets/alfred.png" alt="Alfred emblem: a mechanical bat wrapped around a music note" width="1024" height="1024"></section>
 <section id="features"><h2>Built for listening</h2><div class="grid"><div class="r wide"><h3>One core, two platforms</h3><p>A shared Kotlin Multiplatform codebase powers the Windows and Android apps.</p></div><div class="r "><h3>Synced lyrics</h3><p>Romanized text, timing offset and adjustable size.</p></div><div class="r "><h3>Performance mode</h3><p>On by default on desktop. Skips moving backgrounds and heavy blur.</p></div><div class="r wide"><h3>Bring your library</h3><p>Import Spotify playlists and keep your music organised.</p></div><div class="r "><h3>Last.fm</h3><p>Optional scrobbling. Connect only if you want to.</p></div><div class="r "><h3>Listen Together</h3><p>Share a room, with your own server if you like.</p></div><div class="r "><h3>Yours to keep</h3><p>Offline downloads plus backup and restore.</p></div></div></section>
 <section id="stack" class="r"><h2>Under the hood</h2><div class="pills"><span>Kotlin</span><span>Compose Multiplatform</span><span>Skiko</span><span>InnerTube</span><span>Gradle</span></div><p>Your library, history and settings are stored on your device. Online features contact outside services when you use them.</p></section>
 <section id="download"><h2>Download</h2><div class="plat" id="plat"></div></section>
 </main>
-<footer><div class="wrap"><p><a href="#features">Features</a> · <a href="#download">Download</a></p><p>Open source under GPL-3.0. Batcave hosts no music and is not affiliated with Google or YouTube.</p><p>Designed &amp; built by <a href="https://arnavrana.netlify.app" target="_blank" rel="noopener noreferrer">Arnav Rana</a></p></div></footer>
+<footer><div class="wrap"><p><a href="#features">Features</a> · <a href="#download">Download</a></p><p>Open source under GPL-3.0. Alfred hosts no music and is not affiliated with Google or YouTube.</p><p>Designed &amp; built by <a href="https://arnavrana.netlify.app" target="_blank" rel="noopener noreferrer">Arnav Rana</a></p></div></footer>
 <dialog id="modal"><h2 id="mt"></h2><p id="mm"></p><ol id="ms"></ol><form method="dialog"><button class="btn">Close</button></form></dialog>
 <script>
 // ===== Leave links empty to use your GitHub release files. Paste a full link to override one. =====
@@ -55,14 +55,14 @@ const CONFIG = {
 // Fill empty links from the release files made by .github/workflows/build.yml
 const hasRepo = !CONFIG.repo.startsWith("__");
 const github = hasRepo ? "https://github.com/" + CONFIG.repo : "";
-const FILES = { android: "SimplyMusic.apk", windowsInstaller: "SimplyMusic-Setup-windows-x64.exe", windowsPortable: "SimplyMusic-windows.zip", macos: "SimplyMusic-macos-arm64.dmg", macosIntel: "SimplyMusic-macos-x64.dmg", linux: "SimplyMusic-linux-x64.AppImage" };
+const FILES = { android: "Alfred.apk", windowsInstaller: "Alfred-Setup-windows-x64.exe", windowsPortable: "Alfred-windows.zip", macos: "Alfred-macos-arm64.dmg", macosIntel: "Alfred-macos-x64.dmg", linux: "Alfred-linux-x64.AppImage" };
 if (hasRepo) for (const [k, f] of Object.entries(FILES)) CONFIG[k] ||= github + "/releases/latest/download/" + f;
 const P = {
   android: ["Android", "Download APK", ["Open the downloaded APK.", "If asked, allow your browser to install apps.", "Tap Install."]],
   windowsInstaller: ["Windows", "Download installer", ["Open the downloaded file.", "If SmartScreen appears, check the file came from here, then choose More info, Run anyway.", "Follow the steps."]],
-  windowsPortable: ["Windows", "Download portable ZIP", ["Right-click the ZIP and choose Extract All.", "Open the folder and run Batcave."]],
-  macos: ["macOS", "Download DMG", ["Open the DMG.", "Drag Batcave to Applications.", "If blocked, open System Settings, Privacy & Security, and choose Open Anyway."]],
-  macosIntel: ["macOS", "Intel Mac DMG", ["Open the DMG.", "Drag Batcave to Applications.", "If blocked, open System Settings, Privacy & Security, and choose Open Anyway."]],
+  windowsPortable: ["Windows", "Download portable ZIP", ["Right-click the ZIP and choose Extract All.", "Open the folder and run Alfred."]],
+  macos: ["macOS", "Download DMG", ["Open the DMG.", "Drag Alfred to Applications.", "If blocked, open System Settings, Privacy & Security, and choose Open Anyway."]],
+  macosIntel: ["macOS", "Intel Mac DMG", ["Open the DMG.", "Drag Alfred to Applications.", "If blocked, open System Settings, Privacy & Security, and choose Open Anyway."]],
   linux: ["Linux", "Download AppImage", ["Right-click the file, open Properties and allow it to run as a program.", "Double-click it."]],
   ios: ["iOS", "Download IPA", ["Install AltStore or SideStore.", "Open the IPA in that app.", "Refresh it when the tool asks (usually every 7 days with a free Apple ID)."]]
 };

@@ -1,7 +1,7 @@
 package meow.nyx.spotlib
 
-import com.simplymusic.shared.network.TextResponse
-import com.simplymusic.shared.network.bodyAsTextLimited
+import com.alfred.shared.network.TextResponse
+import com.alfred.shared.network.bodyAsTextLimited
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header

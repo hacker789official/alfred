@@ -61,7 +61,7 @@
     <uses-permission
         android:name="android.permission.REQUEST_INSTALL_PACKAGES"
         tools:ignore="RequestInstallPackagesPolicy" />
-    <!-- Lets updates install without a prompt once SimplyMusic is its own installer (Android 12+). -->
+    <!-- Lets updates install without a prompt once Alfred is its own installer (Android 12+). -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <queries>
@@ -79,7 +79,7 @@
     </queries>
 
     <application
-        android:name="com.simplymusic.android.App"
+        android:name="com.alfred.android.App"
         android:appCategory="audio"
         android:banner="@mipmap/tv_banner"
         android:icon="@mipmap/ic_launcher"
@@ -91,7 +91,7 @@
         android:enableOnBackInvokedCallback="true"
         android:networkSecurityConfig="@xml/network_security_config"
         tools:targetApi="tiramisu"
-        android:theme="@style/Theme.SimplyMusic.Starting">
+        android:theme="@style/Theme.Alfred.Starting">
         <!-- Android Auto also loads the templated media UI; Android Automotive OS keeps the media browser. -->
         <meta-data
             android:name="com.google.android.gms.car.application"
@@ -104,7 +104,7 @@
             android:resource="@drawable/ic_launcher_monochrome" />
         <!-- Media clients need exported artwork URIs; the provider checks callers and serves only approved artwork. -->
         <provider
-            android:name="com.simplymusic.android.playback.MediaArtworkProvider"
+            android:name="com.alfred.android.playback.MediaArtworkProvider"
             android:authorities="${applicationId}.media-artwork"
             android:exported="true"
             tools:ignore="ExportedContentProvider" />
@@ -122,7 +122,7 @@
             android:resource="@xml/automotive_app_desc" />
 
         <activity
-            android:name="com.simplymusic.android.MainActivity"
+            android:name="com.alfred.android.MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:resizeableActivity="true"
@@ -133,12 +133,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <intent-filter>
-                <action android:name="com.simplymusic.music.action.SEARCH" />
+                <action android:name="com.alfred.music.action.SEARCH" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
             <intent-filter>
-                <action android:name="com.simplymusic.music.action.LIBRARY" />
+                <action android:name="com.alfred.music.action.LIBRARY" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
@@ -157,7 +157,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
-                <data android:host="simplymusic.example" />
+                <data android:host="alfred.example" />
                 <data android:pathPrefix="/listen" />
                 <data android:pathPrefix="/party" />
                 <data android:pathPrefix="/watch" />
@@ -172,7 +172,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="simplymusic" android:host="listen-together" />
+                <data android:scheme="alfred" android:host="listen-together" />
             </intent-filter>
 
             <intent-filter android:autoVerify="true">
@@ -216,14 +216,14 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="vnd.youtube" />
                 <data android:scheme="vnd.youtube.launch" />
-                <data android:scheme="simplymusic" />
+                <data android:scheme="alfred" />
             </intent-filter>
 
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="simplymusic-auth" />
+                <data android:scheme="alfred-auth" />
                 <data android:host="discord" />
                 <data android:pathPrefix="/callback" />
             </intent-filter>
@@ -279,7 +279,7 @@
         </activity>
 
         <activity
-            android:name="com.simplymusic.android.backup.RestoreRestartActivity"
+            android:name="com.alfred.android.backup.RestoreRestartActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:finishOnTaskLaunch="true"
@@ -296,7 +296,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:label="${appLabel}"
-            android:targetActivity="com.simplymusic.android.MainActivity">
+            android:targetActivity="com.alfred.android.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -309,29 +309,29 @@
         </activity-alias>
 
         <service
-            android:name="com.simplymusic.shared.youtube.playback.SimplyMusicPoTokenService"
+            android:name="com.alfred.shared.youtube.playback.AlfredPoTokenService"
             android:exported="false"
             android:process=":potoken" />
 
-        <!-- Replaced by SimplyMusicPoTokenService. -->
+        <!-- Replaced by AlfredPoTokenService. -->
         <service
             android:name="com.metrolist.innertubex.extraction.potoken.WebViewPoTokenService"
             tools:node="remove" />
 
         <service
-            android:name="com.simplymusic.android.playlistimport.AndroidPlaylistImportService"
+            android:name="com.alfred.android.playlistimport.AndroidPlaylistImportService"
             android:exported="false"
             android:foregroundServiceType="dataSync"
             android:stopWithTask="false" />
 
         <service
-            android:name="com.simplymusic.android.playback.DownloadService"
+            android:name="com.alfred.android.playback.DownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync"
             android:stopWithTask="false" />
 
         <service
-            android:name="com.simplymusic.android.playback.MusicService"
+            android:name="com.alfred.android.playback.MusicService"
             android:enabled="true"
             android:exported="true"
             android:foregroundServiceType="mediaPlayback"
@@ -343,7 +343,7 @@
         </service>
 
         <service
-            android:name="com.simplymusic.android.car.SimplyMusicCarAppService"
+            android:name="com.alfred.android.car.AlfredCarAppService"
             android:exported="true"
             tools:ignore="ExportedService">
             <intent-filter>
@@ -353,19 +353,19 @@
         </service>
 
         <receiver
-            android:name="com.simplymusic.android.listentogether.ListenTogetherNotificationReceiver"
+            android:name="com.alfred.android.listentogether.ListenTogetherNotificationReceiver"
             android:exported="false" />
 
         <receiver
-            android:name="com.simplymusic.android.playback.DownloadNotificationReceiver"
+            android:name="com.alfred.android.playback.DownloadNotificationReceiver"
             android:exported="false" />
 
         <receiver
-            android:name="com.simplymusic.android.update.CrashUpdateInstallReceiver"
+            android:name="com.alfred.android.update.CrashUpdateInstallReceiver"
             android:process=":crash"
             android:exported="false" />
         <receiver
-            android:name="com.simplymusic.android.update.UpdateInstallReceiver"
+            android:name="com.alfred.android.update.UpdateInstallReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
@@ -381,7 +381,7 @@
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
         <receiver
-            android:name="com.simplymusic.android.widget.MusicWidgetReceiver"
+            android:name="com.alfred.android.widget.MusicWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_music_player">
             <intent-filter>
@@ -394,7 +394,7 @@
         </receiver>
 
         <receiver
-            android:name="com.simplymusic.android.widget.ExpressiveWidgetReceiver"
+            android:name="com.alfred.android.widget.ExpressiveWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_expressive_player">
             <intent-filter>
@@ -407,7 +407,7 @@
         </receiver>
 
         <receiver
-            android:name="com.simplymusic.android.widget.PlaylistWidgetReceiver"
+            android:name="com.alfred.android.widget.PlaylistWidgetReceiver"
             android:exported="true"
             android:label="@string/playlists">
             <intent-filter>
@@ -420,7 +420,7 @@
         </receiver>
 
         <receiver
-            android:name="com.simplymusic.android.widget.TurntableWidgetReceiver"
+            android:name="com.alfred.android.widget.TurntableWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_turntable">
             <intent-filter>
@@ -433,7 +433,7 @@
         </receiver>
 
         <receiver
-            android:name="com.simplymusic.android.widget.RecognizerWidgetReceiver"
+            android:name="com.alfred.android.widget.RecognizerWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_recognizer_name">
             <intent-filter>
@@ -446,12 +446,12 @@
         </receiver>
 
         <service
-            android:name="com.simplymusic.android.recognition.RecognitionWidgetService"
+            android:name="com.alfred.android.recognition.RecognitionWidgetService"
             android:exported="false"
             android:foregroundServiceType="microphone|mediaProjection" />
 
         <activity
-            android:name="com.simplymusic.android.recognition.RecognitionLaunchActivity"
+            android:name="com.alfred.android.recognition.RecognitionLaunchActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTask"
@@ -459,7 +459,7 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <service
-            android:name="com.simplymusic.android.quicksettings.MusicRecognizerTileService"
+            android:name="com.alfred.android.quicksettings.MusicRecognizerTileService"
             android:exported="true"
             android:icon="@drawable/ic_widget_mic"
             android:label="@string/recognize_music"
@@ -473,14 +473,14 @@
         </service>
 
         <receiver
-            android:name="com.simplymusic.android.widget.WidgetActionReceiver"
+            android:name="com.alfred.android.widget.WidgetActionReceiver"
             android:exported="false" />
 
         <activity
             android:name=".ui.screens.CrashActivity"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:theme="@style/Theme.SimplyMusic"
+            android:theme="@style/Theme.Alfred"
             android:process=":crash" />
 
         <activity
@@ -491,7 +491,7 @@
             android:theme="@android:style/Theme.NoDisplay"
             android:process=":crash">
             <intent-filter>
-                <action android:name="com.simplymusic.music.action.CRASH_LOGS" />
+                <action android:name="com.alfred.music.action.CRASH_LOGS" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>

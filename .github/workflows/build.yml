@@ -1,4 +1,4 @@
-name: Build Batcave
+name: Build Alfred
 
 on:
   push:
@@ -36,8 +36,8 @@ jobs:
       - &repo
         name: Point the app's update links at this repository
         run: |
-          grep -rlI 'hacker789official/simply-music' shared/src androidApp/src desktopApp/src |
-            xargs -r perl -pi -e 's{hacker789official/simply-music}{$ENV{GITHUB_REPOSITORY}}g'
+          grep -rlI 'YOUR_GITHUB_USERNAME/alfred' shared/src androidApp/src desktopApp/src |
+            xargs -r perl -pi -e 's{YOUR_GITHUB_USERNAME/alfred}{$ENV{GITHUB_REPOSITORY}}g'
           chmod +x gradlew
       - &java
         uses: actions/setup-java@v6
@@ -58,12 +58,12 @@ jobs:
             export KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
             printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
             ./gradlew :androidApp:assembleFossRelease -x :androidApp:lintVitalFossRelease
-            cp androidApp/build/outputs/apk/foss/release/*.apk out/SimplyMusic.apk
+            cp androidApp/build/outputs/apk/foss/release/*.apk out/Alfred.apk
             echo "PREFIX=release" >> "$GITHUB_ENV"
           else
             echo "::warning::No signing key yet, so this is a TEST APK and it will not be published."
             ./gradlew :androidApp:assembleFossDebug
-            cp androidApp/build/outputs/apk/foss/debug/*.apk out/SimplyMusic-TEST.apk
+            cp androidApp/build/outputs/apk/foss/debug/*.apk out/Alfred-TEST.apk
             echo "PREFIX=test" >> "$GITHUB_ENV"
           fi
       - uses: actions/upload-artifact@v7
@@ -82,21 +82,21 @@ jobs:
       - *java
       - uses: actions/setup-dotnet@v6
         with:
-          global-json-file: simply-wv2-helper/global.json
+          global-json-file: alfred-wv2-helper/global.json
       - name: Build the sign-in helper
         run: >
-          dotnet publish simply-wv2-helper/simply-wv2-helper.csproj -c Release -r win-x64 --self-contained true
+          dotnet publish alfred-wv2-helper/alfred-wv2-helper.csproj -c Release -r win-x64 --self-contained true
           -o desktopApp/src/desktopMain/resources/windows -p:PublishSingleFile=true
           -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
       - name: Build portable ZIP
-        run: ./gradlew :desktopApp:assembleWindowsRelease -Psimplymusic.debug=false -Psimplymusic.verifyPackaging=false
+        run: ./gradlew :desktopApp:assembleWindowsRelease -Palfred.debug=false -Palfred.verifyPackaging=false
       - name: Build installer
         shell: pwsh
         run: |
           choco install innosetup -y --no-progress
           New-Item -ItemType Directory -Force out, portable | Out-Null
-          Copy-Item dist/SimplyMusic-Desktop-Windows.zip out/SimplyMusic-windows.zip
-          Expand-Archive out/SimplyMusic-windows.zip -DestinationPath portable
+          Copy-Item dist/Alfred-Desktop-Windows.zip out/Alfred-windows.zip
+          Expand-Archive out/Alfred-windows.zip -DestinationPath portable
           $version = (Select-String -Path gradle.properties -Pattern '^appVersion=(.+)$').Matches[0].Groups[1].Value
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" packaging\windows\installer.iss
           if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
@@ -122,9 +122,9 @@ jobs:
       - *java
       - name: Build DMG
         run: |
-          ./gradlew :desktopApp:packageReleaseDmg -Psimplymusic.debug=false -Psimplymusic.verifyPackaging=false
+          ./gradlew :desktopApp:packageReleaseDmg -Palfred.debug=false -Palfred.verifyPackaging=false
           mkdir -p out
-          cp desktopApp/build/compose/binaries/main-release/dmg/*.dmg out/SimplyMusic-macos-${{ matrix.arch }}.dmg
+          cp desktopApp/build/compose/binaries/main-release/dmg/*.dmg out/Alfred-macos-${{ matrix.arch }}.dmg
       - uses: actions/upload-artifact@v7
         with:
           name: release-macos-${{ matrix.arch }}
@@ -141,9 +141,9 @@ jobs:
       - *java
       - name: Build AppImage
         run: |
-          bash scripts/build_appimage.sh -Psimplymusic.verifyPackaging=false
+          bash scripts/build_appimage.sh -Palfred.verifyPackaging=false
           mkdir -p out
-          cp dist/SimplyMusic.AppImage out/SimplyMusic-linux-x64.AppImage
+          cp dist/Alfred.AppImage out/Alfred-linux-x64.AppImage
       - uses: actions/upload-artifact@v7
         with:
           name: release-linux
@@ -172,7 +172,7 @@ jobs:
           version=$(sed -nE 's/^appVersion=(.+)$/\1/p' gradle.properties)
           ls out/* >/dev/null
           gh release view "v$version" >/dev/null 2>&1 ||
-            gh release create "v$version" --title "Batcave $version" --notes "Batcave $version" --target "$GITHUB_SHA"
+            gh release create "v$version" --title "Alfred $version" --notes "Alfred $version" --target "$GITHUB_SHA"
           gh release upload "v$version" out/* --clobber
 
   website:

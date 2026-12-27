@@ -2,11 +2,11 @@
 # libraries compiled by JavaCPP from the same preset classes the app loads. Run inside an MSVC ARM64 environment.
 param(
     [Parameter(Mandatory = $true)][string]$Output,
-    [string]$Java = $env:SIMPLYMUSIC_FFMPEG_JAVA,
-    [string]$ClassPath = $env:SIMPLYMUSIC_FFMPEG_CLASSPATH
+    [string]$Java = $env:ALFRED_FFMPEG_JAVA,
+    [string]$ClassPath = $env:ALFRED_FFMPEG_CLASSPATH
 )
 $ErrorActionPreference = "Stop"
-if (-not $Java -or -not $ClassPath) { throw "Pass -Java and -ClassPath or set SIMPLYMUSIC_FFMPEG_JAVA and SIMPLYMUSIC_FFMPEG_CLASSPATH" }
+if (-not $Java -or -not $ClassPath) { throw "Pass -Java and -ClassPath or set ALFRED_FFMPEG_JAVA and ALFRED_FFMPEG_CLASSPATH" }
 $ProgressPreference = "SilentlyContinue"
 # JavaCPP runs the compiler from its output directory, so every path handed to it must be absolute.
 if (-not [IO.Path]::IsPathRooted($Output)) { $Output = Join-Path (Get-Location).Path $Output }
