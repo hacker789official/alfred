@@ -20,7 +20,6 @@
   <a href="https://alfred-one-eosin.vercel.app"><strong>alfred-one-eosin.vercel.app</strong></a> — live site with download links to the <a href="https://github.com/hacker789official/alfred/releases/tag/v1.0.0">v1.0.0 GitHub Release</a>
 </p>
 
-> **Fresh-start note (December 2026).** Alfred is a clean rebrand of the codebase formerly distributed as Simply Music / Batcave, itself a modified version of [Metrolist](https://github.com/MetrolistGroup/Metrolist). The previous GitHub repository and Vercel deployment were deleted, so this tree — rebranded from `batcave-complete.zip` — is the sole source of truth. Replace every `hacker789official` placeholder after you create the new repository (see [docs/SETUP.md](docs/SETUP.md)).
 
 ## Download
 
