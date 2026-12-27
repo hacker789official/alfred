@@ -34,6 +34,8 @@
 
 Binaries are published through **GitHub Releases**. Vercel hosts only the landing page in [`website/`](website/) — it does not build or ship the Android, desktop, or iOS binaries. See [docs/SETUP.md](docs/SETUP.md#what-vercel-hosts-vs-what-github-releases-distributes).
 
+**Problems with Alfred?** Reach out to [arnavrana.dev@gmail.com](mailto:arnavrana.dev@gmail.com) for help with any issue — in the app, open **About → Help & support** to email the same address.
+
 ## Features
 
 - **One shared core.** `shared/` holds the Compose Multiplatform UI, playback engine, database, and APIs for every platform. `androidApp/`, `desktopApp/`, and the Swift host in `iosApp/` are thin platform shells.

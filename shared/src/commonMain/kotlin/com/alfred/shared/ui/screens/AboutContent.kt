@@ -216,7 +216,7 @@ data class AboutScreenText(
             AboutCommunityLinkKind.TELEGRAM -> telegram
             AboutCommunityLinkKind.REPOSITORY -> github
             AboutCommunityLinkKind.LICENSE -> license
-            AboutCommunityLinkKind.HELP_SUPPORT -> "Help & support"
+            AboutCommunityLinkKind.HELP_SUPPORT -> "Help & support — arnavrana.dev@gmail.com"
         }
 }
 

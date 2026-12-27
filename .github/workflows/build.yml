@@ -185,8 +185,12 @@ jobs:
           # Keep the published notes in sync with the repo on updates too.
           gh release edit "v$version" --title "Alfred $version" --notes-file RELEASE_NOTES.md
           gh release upload "v$version" out/* --clobber
-          { cd out && sha256sum * > SHA256SUMS; }
-          gh release upload "v$version" out/SHA256SUMS --clobber
+          # Generate checksums into the repo root, not inside out/: the shell expands
+          # out/* before upload, and writing SHA256SUMS inside out/ after that upload
+          # made the file land in the wrong place ("no matches found for out/SHA256SUMS").
+          (cd out && sha256sum -- * > ../SHA256SUMS)
+          ls -lh SHA256SUMS
+          gh release upload "v$version" SHA256SUMS --clobber
 
   website:
     # The public website is hosted on Vercel (alfred-one-eosin.vercel.app),
