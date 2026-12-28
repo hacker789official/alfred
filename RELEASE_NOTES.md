@@ -1,3 +1,9 @@
+# Alfred 1.0.2
+
+- Playback: newer InnerTubeX, which retries requests YouTube refuses.
+- Windows sign-in: account lookup now stops after 45 seconds and shows an error instead of loading forever.
+- Windows installer: replaces the previous version and removes the earlier Batcave build.
+
 # Alfred 1.0.1
 
 Patch release fixing the playback/download stalls, wrong in-app logo, Listen Together connection error, and failed CI runs reported against 1.0.0.

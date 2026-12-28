@@ -118,6 +118,8 @@ import java.io.File
 import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.milliseconds
 
+private const val ACCOUNT_LOOKUP_TIMEOUT_MS = 45_000L
+
 private enum class LoginStage {
     Authenticating,
     CheckingAccounts,
@@ -304,24 +306,32 @@ private fun WindowsAccountContent(
             busy = true
             failed = false
             try {
-                accounts = authManager.fetchAccounts(authData.cookie, authData.visitorData, authData.dataSyncId, authData.authUser)
-                selectedAccount =
-                    accounts.firstOrNull { it.isSelected && it.isSelectableForLogin(authData.dataSyncId) }
-                        ?: accounts.firstOrNull { it.isSelectableForLogin(authData.dataSyncId) }
-                failed = accounts.isEmpty()
-                if (accountDiscoveryAction(accounts.size, isSwitchingChannel) == AccountDiscoveryAction.COMPLETE_LOGIN) {
-                    val candidate = authData.copy(dataSyncId = singleAccountDataSyncId(authData.dataSyncId, accounts))
-                    if (authManager.validateAndSaveCredentials(
-                            candidate.cookie,
-                            candidate.visitorData,
-                            candidate.dataSyncId,
-                            candidate.authUser,
-                        )
-                    ) {
-                        onAuthDataExtracted(candidate.cookie, candidate.visitorData, candidate.dataSyncId, candidate.authUser)
-                    } else {
-                        failed = true
+                val finished =
+                    withTimeoutOrNull(ACCOUNT_LOOKUP_TIMEOUT_MS.milliseconds) {
+                        accounts = authManager.fetchAccounts(authData.cookie, authData.visitorData, authData.dataSyncId, authData.authUser)
+                        selectedAccount =
+                            accounts.firstOrNull { it.isSelected && it.isSelectableForLogin(authData.dataSyncId) }
+                                ?: accounts.firstOrNull { it.isSelectableForLogin(authData.dataSyncId) }
+                        failed = accounts.isEmpty()
+                        if (accountDiscoveryAction(accounts.size, isSwitchingChannel) == AccountDiscoveryAction.COMPLETE_LOGIN) {
+                            val candidate = authData.copy(dataSyncId = singleAccountDataSyncId(authData.dataSyncId, accounts))
+                            if (authManager.validateAndSaveCredentials(
+                                    candidate.cookie,
+                                    candidate.visitorData,
+                                    candidate.dataSyncId,
+                                    candidate.authUser,
+                                )
+                            ) {
+                                onAuthDataExtracted(candidate.cookie, candidate.visitorData, candidate.dataSyncId, candidate.authUser)
+                            } else {
+                                failed = true
+                            }
+                        }
+                        Unit
                     }
+                if (finished == null) {
+                    YtLogger.e("YouTubeAuth", "Windows account discovery timed out")
+                    failed = true
                 }
             } catch (e: CancellationException) {
                 throw e
