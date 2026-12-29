@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://alfred-one-eosin.vercel.app"><strong>alfred-one-eosin.vercel.app</strong></a> — live site with download links to the <a href="https://github.com/hacker789official/alfred/releases/tag/v1.0.0">v1.0.0 GitHub Release</a>
+  <a href="https://batcavemusic.vercel.app/"><strong>alfred-one-eosin.vercel.app</strong></a> — live site with download links to the <a href="https://github.com/hacker789official/alfred/releases"> GitHub Release</a>
 </p>
 
 
