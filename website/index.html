@@ -1,102 +1,108 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Alfred: music, sharpened to black and gold</title><meta name="description" content="A Kotlin Multiplatform music player for Windows and Android with synced lyrics, offline playback and playlist import."><meta name="theme-color" content="#000000">
-<meta property="og:title" content="Alfred: music, sharpened to black and gold"><meta property="og:description" content="A Kotlin Multiplatform music player for Windows and Android with synced lyrics, offline playback and playlist import."><meta property="og:type" content="website">
-<meta name="twitter:card" content="summary"><meta name="twitter:title" content="Alfred: music, sharpened to black and gold"><meta name="twitter:description" content="A Kotlin Multiplatform music player for Windows and Android with synced lyrics, offline playback and playlist import.">
-<link rel="icon" href="assets/icon.svg"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
-<style>:root{color-scheme:dark;--g:#d4af37;--h:#f3d27a;--t:#f5f2eb;--m:#a39e93;--l:rgba(212,175,55,.16)}
-*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth;scroll-padding-top:80px}
-body{background:#000;color:var(--t);font:17px/1.6 Inter,system-ui,sans-serif}
-.wrap{max-width:1140px;margin:auto;padding:0 20px}h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif;line-height:1.15}
-h1{font-size:clamp(2.4rem,6vw,4.4rem);letter-spacing:-.03em}h2{font-size:1.8rem;margin-bottom:24px}p{color:var(--m)}a{color:var(--h)}
-nav{position:sticky;top:0;z-index:2;background:#000c;backdrop-filter:blur(14px);border-bottom:1px solid var(--l)}
-nav .wrap{display:flex;gap:22px;align-items:center;height:66px}nav img{width:30px}nav b{margin-right:auto;letter-spacing:.2em}nav a.l{color:var(--m);text-decoration:none}
-.btn{font:600 1rem Inter,sans-serif;background:var(--g);color:#000;border:1px solid var(--g);border-radius:8px;padding:11px 20px;cursor:pointer;text-decoration:none;transition:.2s}
-.btn:hover{background:var(--h);transform:translateY(-1px)}.ghost{background:none;color:var(--t);border-color:var(--l)}.ghost:hover{color:#000}
-:focus-visible{outline:3px solid var(--h);outline-offset:3px}section{padding:72px 0}
-.hero{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center;background:radial-gradient(circle at 75% 45%,#d4af3726,transparent 55%)}
-.hero img{width:100%;height:auto}.hero p{margin:20px 0 28px}.hero div>a,.hero div>button{display:inline-block;margin:0 8px 8px 0}
-.pills{display:flex;flex-wrap:wrap;gap:8px}.pills span{font:13px 'JetBrains Mono',monospace;border:1px solid var(--l);border-radius:99px;padding:4px 12px;color:var(--h)}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.plat{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
-.grid>div,.plat>div{background:#0a0a0a;border:1px solid var(--l);border-radius:14px;padding:22px;transition:.25s}.grid>div:hover{border-color:#f3d27a6b;transform:translateY(-3px)}
-.wide{grid-column:span 2}.plat>div{display:flex;flex-direction:column;gap:10px}
-footer{border-top:1px solid var(--l);padding:32px 0;font-size:.9rem}
-dialog{margin:auto;background:#111;color:var(--t);border:1px solid var(--l);border-radius:14px;padding:28px;max-width:440px;width:92%}dialog::backdrop{background:#000c}dialog ol{padding-left:20px;margin:12px 0 20px}
-.js .r{opacity:0;transform:translateY(16px);transition:.6s}.js .r.on{opacity:1;transform:none}
-@media(max-width:800px){.hero,.grid{grid-template-columns:1fr}.wide{grid-column:auto}nav a.l{display:none}}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}.js .r{opacity:1;transform:none}}</style></head><body>
-<nav><div class="wrap"><img src="assets/icon.svg" alt=""><b>ALFRED</b><a class="l" href="#features">Features</a><a class="l" href="#stack">Stack</a><a class="btn" href="#download">Download</a></div></nav>
-<main class="wrap">
-<section class="hero"><div><h1>Music, sharpened to black and gold.</h1><p>A focused Kotlin Multiplatform player for Windows and Android, with synced lyrics, offline playback and playlist import.</p>
-<button class="btn" id="smart">Download for Windows</button><a class="btn ghost" id="src" href="#stack">View on GitHub</a><p id="ver"></p>
-<div class="pills"><span>Kotlin Multiplatform</span><span>Gold &amp; Pure Black</span><span>Performance Mode</span><span>Local-First</span></div></div>
-<img src="assets/alfred.png" alt="Alfred emblem: a mechanical bat wrapped around a music note" width="1024" height="1024"></section>
-<section id="features"><h2>Built for listening</h2><div class="grid"><div class="r wide"><h3>One core, two platforms</h3><p>A shared Kotlin Multiplatform codebase powers the Windows and Android apps.</p></div><div class="r "><h3>Synced lyrics</h3><p>Romanized text, timing offset and adjustable size.</p></div><div class="r "><h3>Performance mode</h3><p>On by default on desktop. Skips moving backgrounds and heavy blur.</p></div><div class="r wide"><h3>Bring your library</h3><p>Import Spotify playlists and keep your music organised.</p></div><div class="r "><h3>Last.fm</h3><p>Optional scrobbling. Connect only if you want to.</p></div><div class="r "><h3>Listen Together</h3><p>Share a room, with your own server if you like.</p></div><div class="r "><h3>Yours to keep</h3><p>Offline downloads plus backup and restore.</p></div></div></section>
-<section id="stack" class="r"><h2>Under the hood</h2><div class="pills"><span>Kotlin</span><span>Compose Multiplatform</span><span>Skiko</span><span>InnerTube</span><span>Gradle</span></div><p>Your library, history and settings are stored on your device. Online features contact outside services when you use them.</p></section>
-<section id="download"><h2>Download</h2><div class="plat" id="plat"></div></section>
-</main>
-<footer><div class="wrap"><p><a href="#features">Features</a> · <a href="#download">Download</a></p><p>Problems with Alfred? Reach out to <a href="mailto:arnavrana.dev@gmail.com">arnavrana.dev@gmail.com</a> for help with any issue.</p><p>Open source under GPL-3.0. Alfred hosts no music and is not affiliated with Google or YouTube.</p><p>Designed &amp; built by <a href="https://arnavrana.netlify.app" target="_blank" rel="noopener noreferrer">Arnav Rana</a></p></div></footer>
-<dialog id="modal"><h2 id="mt"></h2><p id="mm"></p><ol id="ms"></ol><form method="dialog"><button class="btn">Close</button></form></dialog>
-<script>
-// ===== Leave links empty to use your GitHub release files. Paste a full link to override one. =====
-const CONFIG = {
-  android: "",          // .apk
-  windowsInstaller: "", // .exe or .msi
-  windowsPortable: "",  // .zip
-  macos: "",            // .dmg for Apple Silicon Macs
-  macosIntel: "",       // .dmg for older Intel Macs
-  linux: "",            // .AppImage
-  ios: "",              // .ipa
-  repo: "__REPO__",       // filled in automatically when GitHub publishes the site
-  version: "1.0.0",
-  releaseDate: ""       // for example "15 January 2027"
-};
-// ===================================================================================
-// Fill empty links from the release files made by .github/workflows/build.yml
-const hasRepo = !CONFIG.repo.startsWith("__");
-const github = hasRepo ? "https://github.com/" + CONFIG.repo : "";
-const FILES = { android: "Alfred.apk", windowsInstaller: "Alfred-Setup-windows-x64.exe", windowsPortable: "Alfred-windows.zip", macos: "Alfred-macos-arm64.dmg", macosIntel: "Alfred-macos-x64.dmg", linux: "Alfred-linux-x64.AppImage" };
-if (hasRepo) for (const [k, f] of Object.entries(FILES)) CONFIG[k] ||= github + "/releases/latest/download/" + f;
-const P = {
-  android: ["Android", "Download APK", ["Open the downloaded APK.", "If asked, allow your browser to install apps.", "Tap Install."]],
-  windowsInstaller: ["Windows", "Download installer", ["Open the downloaded file.", "If SmartScreen appears, check the file came from here, then choose More info, Run anyway.", "Follow the steps."]],
-  windowsPortable: ["Windows", "Download portable ZIP", ["Right-click the ZIP and choose Extract All.", "Open the folder and run Alfred."]],
-  macos: ["macOS", "Download DMG", ["Open the DMG.", "Drag Alfred to Applications.", "If blocked, open System Settings, Privacy & Security, and choose Open Anyway."]],
-  macosIntel: ["macOS", "Intel Mac DMG", ["Open the DMG.", "Drag Alfred to Applications.", "If blocked, open System Settings, Privacy & Security, and choose Open Anyway."]],
-  linux: ["Linux", "Download AppImage", ["Right-click the file, open Properties and allow it to run as a program.", "Double-click it."]],
-  ios: ["iOS", "Download IPA", ["Install AltStore or SideStore.", "Open the IPA in that app.", "Refresh it when the tool asks (usually every 7 days with a free Apple ID)."]]
-};
-const $ = s => document.querySelector(s);
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090909">
+  <meta name="description" content="Alfred is a beautifully focused, open-source music player for Android, Windows, macOS and Linux.">
+  <meta property="og:title" content="Alfred — Music, served properly.">
+  <meta property="og:description" content="Your music. Your library. Your way. Meet Alfred, the open-source music player.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Alfred — Music, served properly.</title>
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:dark;--bg:#090909;--panel:#111;--panel2:#171717;--text:#f4f1e9;--muted:#a09d95;--gold:#d8b45c;--gold2:#f0d48c;--line:rgba(216,180,92,.17);--max:1180px}
+    *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 'DM Sans',sans-serif;overflow-x:hidden}a{color:inherit;text-decoration:none}button{font:inherit}.wrap{width:min(var(--max),calc(100% - 44px));margin:auto}h1,h2,h3,p{margin-top:0}h1,h2,h3{font-family:'Space Grotesk',sans-serif;line-height:1.1;letter-spacing:-.035em}h1{font-size:clamp(3.1rem,7vw,6.3rem);max-width:720px;margin-bottom:24px}h2{font-size:clamp(2.1rem,4vw,3.5rem);margin-bottom:16px}h3{font-size:1.25rem;margin-bottom:10px}p{color:var(--muted)}.eyebrow{display:inline-flex;align-items:center;gap:9px;color:var(--gold2);font-size:.78rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase}.eyebrow:before{content:'';width:22px;height:1px;background:var(--gold)}
+    .nav{position:sticky;top:0;z-index:20;background:rgba(9,9,9,.78);backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.07)}.nav-inner{height:76px;display:flex;align-items:center;gap:34px}.brand{display:flex;align-items:center;gap:11px;font:700 1rem 'Space Grotesk';letter-spacing:.22em}.brand img{width:34px;height:34px;object-fit:contain}.nav-links{display:flex;align-items:center;gap:28px;margin-left:auto}.nav-links a{color:#b8b4aa;font-size:.9rem;transition:.2s}.nav-links a:hover{color:var(--gold2)}.nav-cta,.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--gold);background:var(--gold);color:#090909;padding:12px 19px;border-radius:9px;font-weight:700;font-size:.9rem;transition:transform .2s,background .2s,border-color .2s;cursor:pointer}.nav-cta:hover,.btn:hover{transform:translateY(-2px);background:var(--gold2);border-color:var(--gold2)}.btn.secondary{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.16);color:var(--text)}.btn.secondary:hover{border-color:var(--gold);color:var(--gold2);background:rgba(216,180,92,.07)}.mobile-menu{display:none;background:none;border:0;color:var(--text);font-size:1.4rem}
+    .hero{position:relative;padding:108px 0 96px;min-height:690px;display:grid;grid-template-columns:1.04fr .96fr;align-items:center;gap:40px}.hero:before{content:'';position:absolute;z-index:-1;width:720px;height:620px;right:-220px;top:-40px;background:radial-gradient(ellipse,rgba(216,180,92,.16),transparent 68%);pointer-events:none}.hero-copy{position:relative;z-index:2}.hero h1 span{color:var(--gold2)}.hero-copy>p{font-size:1.13rem;max-width:550px;margin-bottom:30px}.actions{display:flex;gap:12px;flex-wrap:wrap}.hero-note{display:flex;align-items:center;gap:10px;margin-top:30px;color:#8e8a81;font-size:.82rem}.hero-note i{width:6px;height:6px;border-radius:50%;background:#9fc78b;box-shadow:0 0 12px #9fc78b}.hero-art{position:relative;min-height:510px;display:grid;place-items:center}.halo{position:absolute;width:min(44vw,500px);aspect-ratio:1;border:1px solid rgba(216,180,92,.15);border-radius:50%;box-shadow:0 0 90px rgba(216,180,92,.08),inset 0 0 90px rgba(216,180,92,.04)}.halo:before,.halo:after{content:'';position:absolute;inset:8%;border:1px solid rgba(216,180,92,.11);border-radius:50%}.halo:after{inset:18%}.logo-stage{position:relative;width:min(75%,390px);aspect-ratio:1;display:grid;place-items:center;border-radius:34px;background:linear-gradient(145deg,#1b1914,#080808 65%);border:1px solid rgba(216,180,92,.24);box-shadow:0 45px 100px #000,0 0 80px rgba(216,180,92,.12);transform:rotate(-5deg)}.logo-stage img{width:78%;height:78%;object-fit:contain;filter:drop-shadow(0 18px 30px rgba(216,180,92,.15))}.float-tag{position:absolute;padding:11px 15px;border:1px solid rgba(216,180,92,.2);background:rgba(18,17,14,.86);backdrop-filter:blur(12px);border-radius:10px;color:#d8d1c1;font-size:.78rem;box-shadow:0 15px 40px #0008}.float-tag strong{color:var(--gold2);font-weight:700}.tag-one{top:15%;right:0}.tag-two{bottom:14%;left:0}
+    .trust{border-block:1px solid rgba(255,255,255,.07);padding:22px 0}.trust-row{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}.trust-label{color:#77746c;font-size:.75rem;letter-spacing:.13em;text-transform:uppercase}.trust-items{display:flex;gap:28px;flex-wrap:wrap;color:#c3bfb5;font-size:.86rem}.trust-items span{display:flex;align-items:center;gap:8px}.trust-items b{color:var(--gold);font-size:1rem}
+    section.block{padding:112px 0}.section-head{max-width:670px;margin-bottom:48px}.section-head>p{font-size:1.05rem}.features{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.feature{padding:27px;border:1px solid rgba(255,255,255,.08);border-radius:16px;background:linear-gradient(145deg,#151515,#0d0d0d);min-height:230px;transition:.25s}.feature:hover{border-color:rgba(216,180,92,.42);transform:translateY(-5px);background:linear-gradient(145deg,#19170f,#0d0d0d)}.feature-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:rgba(216,180,92,.1);color:var(--gold2);font-size:1.2rem;margin-bottom:28px}.feature p{font-size:.92rem;margin-bottom:0}
+    .showcase{background:linear-gradient(180deg,transparent,rgba(216,180,92,.035),transparent)}.showcase-layout{display:grid;grid-template-columns:.72fr 1.28fr;gap:60px;align-items:center}.showcase-copy p{max-width:390px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:28px}.tab{padding:9px 15px;border:1px solid rgba(255,255,255,.12);background:transparent;color:#aaa;border-radius:8px;cursor:pointer;font-size:.85rem}.tab.active{background:var(--gold);border-color:var(--gold);color:#090909;font-weight:700}.screen-frame{position:relative;padding:12px;border:1px solid rgba(216,180,92,.22);border-radius:18px;background:#111;box-shadow:0 30px 90px #0009}.screen-top{height:25px;display:flex;align-items:center;gap:6px;padding:0 8px 9px}.screen-top i{width:7px;height:7px;border-radius:50%;background:#4a4841}.screen-top span{margin-left:auto;color:#777;font-size:.68rem}.screen-frame img{display:block;width:100%;height:auto;border-radius:9px;transition:opacity .2s}.screen-caption{display:flex;justify-content:space-between;gap:15px;padding:14px 4px 2px;color:#aaa;font-size:.78rem}.screen-caption strong{color:var(--gold2);font-weight:600}
+    .platforms{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.platform{padding:22px 18px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:#111;min-height:180px;display:flex;flex-direction:column;align-items:flex-start;transition:.2s}.platform:hover{border-color:rgba(216,180,92,.4);transform:translateY(-3px)}.platform .symbol{font-size:1.45rem;color:var(--gold2);margin-bottom:18px}.platform strong{font:600 1.05rem 'Space Grotesk'}.platform small{color:#8d8980;margin-top:5px}.platform em{font-style:normal;color:var(--gold2);font-size:.75rem;margin-top:auto;padding-top:18px}
+    .split{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}.manifesto{padding:38px;border-radius:18px;background:linear-gradient(145deg,#17150f,#0e0e0e);border:1px solid var(--line)}.manifesto blockquote{margin:0;font:500 clamp(1.5rem,3vw,2.25rem)/1.25 'Space Grotesk';letter-spacing:-.04em}.manifesto blockquote span{color:var(--gold2)}.manifesto p{margin:22px 0 0;font-size:.85rem}.check-list{list-style:none;padding:0;margin:28px 0 0}.check-list li{padding:12px 0;border-bottom:1px solid rgba(255,255,255,.07);color:#c2beb4;display:flex;gap:12px}.check-list li:before{content:'✦';color:var(--gold);font-size:.85rem}
+    .download{padding:78px 0!important;background:linear-gradient(120deg,rgba(216,180,92,.13),rgba(216,180,92,.025) 55%,transparent);border-block:1px solid var(--line)}.download-box{display:flex;justify-content:space-between;align-items:center;gap:30px}.download-box p{margin-bottom:0}.download-actions{display:flex;gap:10px;flex-wrap:wrap}.faq{display:grid;grid-template-columns:.7fr 1.3fr;gap:70px}.faq-list details{border-bottom:1px solid rgba(255,255,255,.1);padding:19px 0}.faq-list summary{cursor:pointer;list-style:none;font-weight:600;display:flex;justify-content:space-between;gap:15px}.faq-list summary:after{content:'+';color:var(--gold2);font-size:1.2rem}.faq-list details[open] summary:after{content:'−'}.faq-list details p{margin:13px 30px 0 0;font-size:.92rem}
+    footer{border-top:1px solid rgba(255,255,255,.08);padding:38px 0 28px}.footer-top{display:flex;justify-content:space-between;gap:30px;align-items:flex-start;padding-bottom:30px}.footer-brand p{max-width:330px;font-size:.86rem;margin:13px 0 0}.footer-links{display:flex;gap:24px;flex-wrap:wrap;color:#aaa;font-size:.86rem}.footer-bottom{border-top:1px solid rgba(255,255,255,.07);padding-top:20px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;color:#777;font-size:.77rem}.footer-bottom a{color:var(--gold2)}
+    dialog{margin:auto;width:min(460px,calc(100% - 30px));padding:28px;background:#151515;color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:0 30px 100px #000}dialog::backdrop{background:#000b;backdrop-filter:blur(5px)}dialog h3{font-size:1.5rem}dialog p{font-size:.9rem}dialog ol{padding-left:20px;color:#c5c0b5;font-size:.9rem}dialog form{display:flex;justify-content:flex-end;margin-top:20px}
+    .reveal{opacity:0;transform:translateY(22px);transition:opacity .65s ease,transform .65s ease}.reveal.visible{opacity:1;transform:none}:focus-visible{outline:2px solid var(--gold2);outline-offset:4px}
+    @media(max-width:900px){.hero{grid-template-columns:1fr;padding-top:82px}.hero-art{min-height:440px}.halo{width:min(78vw,460px)}.showcase-layout,.split,.faq{grid-template-columns:1fr;gap:35px}.platforms{grid-template-columns:repeat(3,1fr)}.features{grid-template-columns:repeat(2,1fr)}.download-box{align-items:flex-start;flex-direction:column}}
+    @media(max-width:620px){.wrap{width:min(100% - 32px,var(--max))}.nav-inner{height:66px}.nav-links{display:none;position:absolute;top:66px;left:0;right:0;padding:18px 22px 22px;background:#0c0c0c;border-bottom:1px solid var(--line);flex-direction:column;align-items:flex-start;gap:16px}.nav-links.open{display:flex}.nav-cta{margin-left:auto;padding:9px 12px;font-size:.8rem}.mobile-menu{display:block}.hero{padding:70px 0 60px;gap:10px;min-height:auto}.hero-art{min-height:340px}.logo-stage{width:min(70%,290px);border-radius:24px}.float-tag{font-size:.68rem;padding:8px 11px}.tag-one{right:-2px}.tag-two{left:-2px}.trust-row{align-items:flex-start;flex-direction:column}.trust-items{gap:14px 20px}.block{padding:78px 0!important}.features{grid-template-columns:1fr}.feature{min-height:190px}.platforms{grid-template-columns:repeat(2,1fr)}.platform{min-height:155px}.screen-caption{font-size:.7rem}.footer-top{flex-direction:column}.footer-links{gap:16px}.actions .btn{width:100%}.download-actions{width:100%}.download-actions .btn{flex:1}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}.reveal{opacity:1;transform:none}}
+  a.platform{color:inherit;text-decoration:none}
+</style>
+</head>
+<body>
+  <header class="nav"><div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="Alfred home"><img src="assets/icon.svg" alt=""><span>ALFRED</span></a>
+    <nav class="nav-links" id="navLinks"><a href="#features">Features</a><a href="#showcase">Preview</a><a href="#platforms">Platforms</a><a href="#faq">FAQ</a></nav>
+    <a class="nav-cta" href="#download">Get Alfred <span>↗</span></a>
+    <button class="mobile-menu" id="menuBtn" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+  </div></header>
+  <main id="top">
+    <div class="wrap hero">
+      <div class="hero-copy">
+        <span class="eyebrow">A different kind of music player</span>
+        <h1>Music, <span>served properly.</span></h1>
+        <p>Your music should feel like yours. Alfred brings your listening, library and lyrics together in one beautifully considered, open-source player.</p>
+        <div class="actions"><a class="btn" href="#download">Explore downloads <span>↗</span></a><a class="btn secondary" href="https://github.com/hacker789official/alfred" target="_blank" rel="noopener">View source code</a></div>
+        <div class="hero-note"><i></i> Open source · Built for your devices · Your library stays yours</div>
+      </div>
+      <div class="hero-art" aria-label="Alfred app identity artwork"><div class="halo"></div><div class="logo-stage"><img src="assets/alfred.png" alt="Alfred bat-winged music note emblem"></div><div class="float-tag tag-one"><strong>One library.</strong> Every device.</div><div class="float-tag tag-two">Made for <strong>the music</strong></div></div>
+    </div>
+    <div class="trust"><div class="wrap trust-row"><span class="trust-label">Designed around your listening</span><div class="trust-items"><span><b>✦</b> Synced lyrics</span><span><b>◈</b> Offline library</span><span><b>⌁</b> Listen together</span><span><b>⌘</b> Multi-platform</span></div></div></div>
 
-function get(key) {
-  const [os, , steps] = P[key], url = CONFIG[key];
-  if (url) { const a = document.createElement("a"); a.href = url; a.download = ""; document.body.append(a); a.click(); a.remove(); }
-  $("#mt").textContent = url ? "Installing on " + os : os + " is coming soon";
-  $("#mm").textContent = url ? "Your download should start now." : "This download is not available yet.";
-  $("#ms").innerHTML = url ? steps.map(s => `<li>${s}</li>`).join("") : "";
-  $("#modal").showModal();
-}
+    <section class="block" id="features"><div class="wrap">
+      <div class="section-head reveal"><span class="eyebrow">The details matter</span><h2>Everything you need.<br>Nothing in the way.</h2><p>Alfred is built around the little things that make listening better — from lyrics that stay in sync to a library that works offline.</p></div>
+      <div class="features">
+        <article class="feature reveal"><div class="feature-icon">♫</div><h3>Lyrics that move with you</h3><p>Follow line-timed lyrics, translations and romanization, with controls to tune the experience to your taste.</p></article>
+        <article class="feature reveal"><div class="feature-icon">▤</div><h3>Your library, organised</h3><p>Keep playlists, liked tracks, albums and artists together. Bring playlists in and make Alfred feel like home.</p></article>
+        <article class="feature reveal"><div class="feature-icon">⇩</div><h3>Take it offline</h3><p>Download tracks and keep an audio cache, so your music is ready when your connection isn't.</p></article>
+        <article class="feature reveal"><div class="feature-icon">⌁</div><h3>Listen together</h3><p>Create a listening room, share it with friends and keep playback in sync while everyone adds to the queue.</p></article>
+        <article class="feature reveal"><div class="feature-icon">◉</div><h3>Sound, your way</h3><p>Fine-tune playback with tempo, pitch, sleep timer, silence skipping, normalization and equalizer controls.</p></article>
+        <article class="feature reveal"><div class="feature-icon">↗</div><h3>Connect what you use</h3><p>Cast to supported devices, optionally scrobble to Last.fm and keep control over which services you connect.</p></article>
+      </div>
+    </div></section>
 
-for (const os of ["Android", "iOS", "Windows", "macOS", "Linux"]) {
-  const card = document.createElement("div");
-  card.innerHTML = `<h3>${os}</h3>`;
-  for (const [key, [name, label]] of Object.entries(P)) if (name === os) {
-    const b = document.createElement("button");
-    b.className = "btn"; b.textContent = label; b.onclick = () => get(key); card.append(b);
-  }
-  $("#plat").append(card);
-}
+    <section class="block showcase" id="showcase"><div class="wrap showcase-layout">
+      <div class="showcase-copy reveal"><span class="eyebrow">Take a closer look</span><h2>Your music.<br>In its element.</h2><p>A clean interface that keeps the focus on what you're listening to. Switch between the desktop screens below.</p><div class="tabs" role="tablist" aria-label="Alfred app screens"><button class="tab active" role="tab" aria-selected="true" data-screen="home">Home</button><button class="tab" role="tab" aria-selected="false" data-screen="library">Library</button></div></div>
+      <div class="screen-frame reveal"><div class="screen-top"><i></i><i></i><i></i><span>ALFRED DESKTOP PREVIEW</span></div><img id="screenImage" src="assets/desktop-home.png" alt="Alfred desktop home screen"><div class="screen-caption"><strong id="screenTitle">Home — Your listening, at a glance</strong><span>Desktop preview</span></div></div>
+    </div></section>
 
-const ua = navigator.userAgent;
-const mine = /Android/.test(ua) ? "android" : /iPhone|iPad/.test(ua) ? "ios" : /Win/.test(ua) ? "windowsInstaller" : /Mac/.test(ua) ? "macos" : /Linux/.test(ua) ? "linux" : null;
-if (mine) $("#smart").textContent = "Download for " + P[mine][0];
-$("#smart").onclick = () => mine ? get(mine) : $("#download").scrollIntoView();
-$("#ver").textContent = "Version " + CONFIG.version + (CONFIG.releaseDate ? ", released " + CONFIG.releaseDate : "");
-if (github) $("#src").href = github;
+    <section class="block" id="platforms"><div class="wrap"><div class="section-head reveal"><span class="eyebrow">Wherever you listen</span><h2>One Alfred.<br>All your screens.</h2><p>A shared Kotlin Multiplatform foundation brings the Alfred experience across your everyday devices.</p></div>
+      <div class="platforms">
+        <a class="platform reveal" href="https://github.com/hacker789official/alfred/releases/latest"><span class="symbol">▣</span><strong>Android</strong><small>Android 7 and newer</small><em>Get the APK ↗</em></a>
+        <a class="platform reveal" href="https://github.com/hacker789official/alfred/releases/latest"><span class="symbol">▰</span><strong>Windows</strong><small>Windows 10 and newer</small><em>Installer & portable ↗</em></a>
+        <a class="platform reveal" href="https://github.com/hacker789official/alfred/releases/latest"><span class="symbol">◒</span><strong>macOS</strong><small>Apple silicon & Intel</small><em>Get the DMG ↗</em></a>
+        <a class="platform reveal" href="https://github.com/hacker789official/alfred/releases/latest"><span class="symbol">⌘</span><strong>Linux</strong><small>Modern distributions</small><em>Get the AppImage ↗</em></a>
+      </div>
+    </div></section>
 
-if ("IntersectionObserver" in window) {
-  document.documentElement.className = "js";
-  const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add("on")));
-  document.querySelectorAll(".r").forEach(el => io.observe(el));
-}
-</script></body></html>
+    <section class="block"><div class="wrap split"><div class="reveal"><span class="eyebrow">Open by design</span><h2>Good music.<br>Clear principles.</h2><p>Alfred is an independent, open-source project. Its code is there to be explored, improved and built upon.</p><ul class="check-list"><li>GPL-3.0 licensed and community-readable</li><li>Local-first library, history and settings</li><li>Optional connections, on your terms</li><li>One shared core across supported platforms</li></ul></div><div class="manifesto reveal"><blockquote>“A music player should get out of the way and let <span>the music take over.</span>”</blockquote><p>That's the idea behind Alfred. Thoughtful features, a focused interface and room for your own listening habits.</p></div></div></section>
+
+    <section class="download" id="download"><div class="wrap download-box"><div><span class="eyebrow">Ready when you are</span><h2>Meet your new music player.</h2><p>Choose your platform and find the latest Alfred release.</p></div><div class="download-actions"><a class="btn" href="https://github.com/hacker789official/alfred/releases/latest" target="_blank" rel="noopener">Download Alfred ↗</a><a class="btn secondary" href="https://github.com/hacker789official/alfred" target="_blank" rel="noopener">Browse GitHub</a></div></div></section>
+
+    <section class="block" id="faq"><div class="wrap faq"><div class="section-head reveal"><span class="eyebrow">A few answers</span><h2>Good to know.</h2><p>Quick answers about Alfred, its platforms and how it works.</p></div><div class="faq-list reveal">
+      <details><summary>Which platforms does Alfred support?</summary><p>Alfred is built for Android, Windows, macOS and Linux. Check the latest release notes for current builds and platform-specific requirements.</p></details>
+      <details><summary>Is Alfred open source?</summary><p>Yes. Alfred is licensed under GPL-3.0. You can browse the source code, report issues and contribute through its GitHub repository.</p></details>
+      <details><summary>Does Alfred host music?</summary><p>No. Alfred does not host, upload or distribute music. It plays streams from supported services and keeps your local library data on your device.</p></details>
+      <details><summary>Can I use Alfred offline?</summary><p>Alfred supports offline downloads and audio caching. Availability depends on the track and the source providing it.</p></details>
+      <details><summary>Where can I report a problem?</summary><p>Visit the GitHub issues page or email <a href="mailto:arnavrana.dev@gmail.com" style="color:var(--gold2)">arnavrana.dev@gmail.com</a> for help.</p></details>
+    </div></div></section>
+  </main>
+  <footer><div class="wrap"><div class="footer-top"><div class="footer-brand"><a class="brand" href="#top"><img src="assets/icon.svg" alt=""><span>ALFRED</span></a><p>Music, served properly. An independent open-source music player built with care.</p></div><div class="footer-links"><a href="#features">Features</a><a href="#platforms">Platforms</a><a href="https://github.com/hacker789official/alfred" target="_blank" rel="noopener">Source</a><a href="https://github.com/hacker789official/alfred/releases" target="_blank" rel="noopener">Releases</a><a href="mailto:arnavrana.dev@gmail.com">Support</a></div></div><div class="footer-bottom"><span>© <span id="year"></span> Alfred. Open source under GPL-3.0.</span><span>Designed & built by <a href="https://arnavrana.netlify.app" target="_blank" rel="noopener">Arnav Rana</a>.</span></div></div></footer>
+  <dialog id="downloadDialog"><h3>Choose your platform</h3><p>The latest builds and installation notes are maintained on GitHub Releases.</p><ol><li>Open the latest release.</li><li>Choose the file for your device.</li><li>Follow the installation notes for that platform.</li></ol><form method="dialog"><button class="btn">Close</button></form></dialog>
+  <script>
+    const $=(s)=>document.querySelector(s);
+    $('#year').textContent=new Date().getFullYear();
+    const menu=$('#menuBtn'),links=$('#navLinks');menu.addEventListener('click',()=>{const open=links.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.textContent=open?'×':'☰'});
+    links.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{links.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.textContent='☰'}));
+    const screens={home:{src:'assets/desktop-home.png',alt:'Alfred desktop home screen',title:'Home — Your listening, at a glance'},library:{src:'assets/desktop-library.png',alt:'Alfred desktop library screen',title:'Library — Your music, organised'}};
+    document.querySelectorAll('[data-screen]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-screen]').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-selected','false')});btn.classList.add('active');btn.setAttribute('aria-selected','true');const s=screens[btn.dataset.screen],img=$('#screenImage');img.style.opacity='0';setTimeout(()=>{img.src=s.src;img.alt=s.alt;$('#screenTitle').textContent=s.title;img.style.opacity='1'},150)}));
+    const io=('IntersectionObserver'in window)?new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target)}}),{threshold:.12}):null;
+    if(io)document.querySelectorAll('.reveal').forEach(el=>io.observe(el));else document.querySelectorAll('.reveal').forEach(el=>el.classList.add('visible'));
+  </script>
+</body>
+</html>
