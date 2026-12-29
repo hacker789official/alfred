@@ -1,3 +1,7 @@
+# Alfred 1.0.3
+
+- New: Support Alfred button on the About screen, with UPI support and a preview of upcoming plans.
+
 # Alfred 1.0.2
 
 - Playback: newer InnerTubeX, which retries requests YouTube refuses.
