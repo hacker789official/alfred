@@ -2,6 +2,7 @@ package com.alfred.shared.membership
 
 data class PaymentClaim(
     val account: String,
+    val payerUpi: String,
     val utr: String,
     val tier: MembershipTier,
     val cycle: BillingCycle,
@@ -20,8 +21,8 @@ interface LicenseClient {
 fun claimMailto(claim: PaymentClaim): String {
     val price = Pricing.price(claim.cycle, claim.seatCount).rupees
     val body =
-        "Account: ${claim.account.trim()}\nUTR: ${claim.utr.trim()}\n" +
-            "Plan: ${claim.tier} ${claim.cycle} ${claim.seatCount}P\nAmount: Rs $price"
+        "Account: ${claim.account.trim()}\nPaid from UPI ID: ${claim.payerUpi.trim()}\nUTR: ${claim.utr.trim()}\n" +
+            "Plan: ${claim.tier} ${claim.cycle} ${claim.seatCount}P\nAmount: Rs $price\n\nATTACH YOUR PAYMENT SCREENSHOT TO THIS EMAIL."
     return "mailto:${Payee.EMAIL}?subject=Alfred%20payment%20claim&body=${encode(body)}"
 }
 

@@ -417,6 +417,8 @@ class Settings(
     var themeMode by preference(ThemeMode.PURE_BLACK)
     var autoPureBlack by preference(AutoPureBlackKey, false)
     var selectedThemeColor by preference(0L)
+    var licenseKey by preference("")
+    var licenseLastSeen by preference(0L)
     var themePaletteStyle by preference(ThemePaletteStyle.DYNAMIC)
     var matugenTheme by preference(MatugenThemeKey, false)
 

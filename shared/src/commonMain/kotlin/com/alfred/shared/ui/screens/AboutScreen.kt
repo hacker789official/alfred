@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
-import com.alfred.shared.membership.MembershipTier
 import com.alfred.shared.ui.membership.AlfredSupportDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
@@ -253,8 +252,9 @@ fun AboutScreen(
             androidx.compose.material3.Button(onClick = { showSupport = true }) {
                 Text("Support Alfred")
             }
+            com.alfred.shared.ui.membership.supporterBadge(com.alfred.shared.membership.Membership.tier())?.let { Text(it) }
             if (showSupport) {
-                AlfredSupportDialog(MembershipTier.FREE, onDismiss = { showSupport = false })
+                AlfredSupportDialog(onDismiss = { showSupport = false })
             }
 
             androidx.compose.material3.OutlinedButton(onClick = { Settings.shared.hasSeenQuickTour = false }) {

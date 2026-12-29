@@ -49,7 +49,7 @@ fun shouldShowMilestone(songsPlayed: Int, lastShown: Int, tier: MembershipTier):
     tier != MembershipTier.LUXURY && songsPlayed != lastShown && isMilestone(songsPlayed)
 
 /** Keep false until a buyer can actually unlock what they paid for. */
-const val SALES_OPEN = false
+val SALES_OPEN = LICENSE_PUBLIC_KEY.isNotEmpty()
 
 object Payee {
     const val UPI_ID = "coolboy25.arnav@fam"

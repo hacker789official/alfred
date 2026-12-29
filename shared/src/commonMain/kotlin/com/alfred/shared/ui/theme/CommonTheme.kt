@@ -128,6 +128,7 @@ fun AlfredTheme(
     playerDarkColorScheme: ColorScheme? = null,
     content: @Composable () -> Unit,
 ) {
+    LaunchedEffect(Unit) { com.alfred.shared.membership.Membership.enforce() }
     val baseColorScheme = colorScheme ?: rememberDynamicColorScheme(seedColor, darkTheme, seedFromArtwork)
     val darkPlayerColorScheme =
         playerDarkColorScheme

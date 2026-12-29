@@ -1,3 +1,7 @@
+# Alfred 1.0.4
+
+- Support screen: five new themes that unlock with a licence key, planned perks and creator link.
+
 # Alfred 1.0.3
 
 - New: Support Alfred button on the About screen, with UPI support and a preview of upcoming plans.
