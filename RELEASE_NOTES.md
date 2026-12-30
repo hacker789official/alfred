@@ -1,3 +1,11 @@
+# Alfred 1.0.5
+
+- Family plans, copyable payment claim and 2-year keys.
+- Gold Support button in the app and on the website.
+- Individual, Duo and Family plans.
+- Help and support page in the welcome tour, and a website guide.
+- Website: direct downloads and download counts.
+
 # Alfred 1.0.4
 
 - Support screen: five new themes that unlock with a licence key, planned perks and creator link.

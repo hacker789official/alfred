@@ -18,13 +18,15 @@ interface LicenseClient {
 }
 
 /** Until a server exists, claims are emailed and checked by hand. */
-fun claimMailto(claim: PaymentClaim): String {
+fun claimText(claim: PaymentClaim): String {
     val price = Pricing.price(claim.cycle, claim.seatCount).rupees
-    val body =
-        "Account: ${claim.account.trim()}\nPaid from UPI ID: ${claim.payerUpi.trim()}\nUTR: ${claim.utr.trim()}\n" +
-            "Plan: ${claim.tier} ${claim.cycle} ${claim.seatCount}P\nAmount: Rs $price\n\nATTACH YOUR PAYMENT SCREENSHOT TO THIS EMAIL."
-    return "mailto:${Payee.EMAIL}?subject=Alfred%20payment%20claim&body=${encode(body)}"
+    return "Account(s): ${claim.account.trim()}\nPaid from UPI ID: ${claim.payerUpi.trim()}\n" +
+        "UTR: ${claim.utr.trim()}\nPlan: ${claim.tier} ${claim.cycle} ${claim.seatCount}P\nAmount: Rs $price\n\n" +
+        "Attach your payment screenshot."
 }
+
+fun claimMailto(claim: PaymentClaim): String =
+    "mailto:${Payee.EMAIL}?subject=Alfred%20payment%20claim&body=${encode(claimText(claim))}"
 
 private fun encode(text: String): String =
     text.encodeToByteArray().joinToString("") { byte ->

@@ -39,6 +39,9 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
 object DesktopUpdateManager {
+    private const val SETUP_REGISTRY_PATH =
+        "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\AlfredDesktop_is1"
+    private const val MAX_SETUP_BYTES = 600L * 1024 * 1024
     private const val API_BASE = "https://api.github.com/repos/hacker789official/alfred"
     internal const val RELEASES_URL = "$API_BASE/releases?per_page=50"
     private const val REGISTRY_PATH = "Software\\Alfred\\Desktop"
@@ -71,7 +74,7 @@ object DesktopUpdateManager {
                             it.installer?.digest,
                             it.version,
                             it.url,
-                            it.canInstall(installationRoot() != null),
+                            it.canInstall(installationRoot() != null || isSetupInstall()),
                         )
                     }
             }
@@ -135,7 +138,7 @@ object DesktopUpdateManager {
             .firstOrNull { (includePrereleases || !it.prerelease) && isNewerDesktopVersion(it.version, currentVersion) }
 
     suspend fun canInstall(release: GitHubDesktopRelease): Boolean =
-        withContext(Dispatchers.IO) { release.canInstall(installationRoot() != null) }
+        withContext(Dispatchers.IO) { release.canInstall(installationRoot() != null || isSetupInstall()) }
 
     fun cancelDownload() {
         activeDownload?.cancel()
@@ -153,7 +156,13 @@ object DesktopUpdateManager {
         withContext(Dispatchers.IO) {
             mutableDownloadProgress.value = null
             runCatching {
-                val root = checkNotNull(installationRoot()) { "Alfred installation was not found" }.root
+                val managed = installationRoot()
+                if (managed == null && isSetupInstall()) {
+                    runSetup(tag)
+                    onLaunched()
+                    return@runCatching
+                }
+                val root = checkNotNull(managed) { "Alfred installation was not found" }.root
                 val release = getRelease("$API_BASE/releases/tags/$tag")
                 val errorMsg = getString(Res.string.update_not_published_stable)
                 check(release.tagName == tag && release.canInstall(registeredInstallation = true)) { errorMsg }
@@ -243,6 +252,24 @@ object DesktopUpdateManager {
         }
     }
 
+    /** True when Alfred was installed with Alfred-Setup-windows-x64.exe (the Inno Setup installer). */
+    private fun isSetupInstall(): Boolean =
+        runCatching {
+            OsUtil.isWindows && Advapi32Util.registryKeyExists(WinReg.HKEY_CURRENT_USER, SETUP_REGISTRY_PATH)
+        }.getOrDefault(false)
+
+    /** Downloads the newer installer, checks it against GitHub's digest and opens it. */
+    private suspend fun runSetup(tag: String) {
+        val release = getRelease("$API_BASE/releases/tags/$tag")
+        check(release.tagName == tag && release.canInstall(registeredInstallation = true))
+        val asset = checkNotNull(release.installer) { "Release $tag does not contain an installer" }
+        check(asset.state == "uploaded" && asset.size in 1..MAX_SETUP_BYTES) { "The installer is not ready" }
+        val setup = Files.createTempDirectory("alfred-update").resolve("Alfred-Setup.exe")
+        download(asset, setup, parseGitHubSHA256(asset.digest))
+        currentCoroutineContext().ensureActive()
+        ProcessBuilder(setup.toString(), "/SP-").start()
+    }
+
     private fun installationRoot(): DesktopInstallation? =
         runCatching {
             if (!OsUtil.isWindows) return null
@@ -326,6 +353,7 @@ data class GitHubDesktopRelease(
                     else -> return null
                 }
             return assets.singleOrNull { it.name == name }
+                ?: assets.singleOrNull { !isNightly && it.name == "Alfred-Setup-windows-x64.exe" }
         }
     val url: String get() =
         nightlyAsset?.takeIf { isNightly }?.downloadUrl

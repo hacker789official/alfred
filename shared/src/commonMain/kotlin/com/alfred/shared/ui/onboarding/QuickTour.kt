@@ -32,6 +32,7 @@ private val Muted = Color(0xFFA39E93)
 
 private val slides =
     listOf(
+        "Help and support" to listOf("Email arnavrana.dev@gmail.com or message @Batcave.lab on Instagram.", "Plans: open About, then Support Alfred."),
         "Welcome to Alfred" to listOf("Pure black and gold.", "Listen and build your library without signing in."),
         "Where everything lives" to
             listOf(

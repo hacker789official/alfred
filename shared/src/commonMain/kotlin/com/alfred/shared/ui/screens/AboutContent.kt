@@ -134,10 +134,10 @@ data class AboutContributor(
 object AboutContributors {
     val lead: AboutContributor =
         AboutContributor(
-            name = "Alfred",
+            name = "Arnav Rana",
+            githubHandle = "hacker789official",
             role = AboutContributorRole.CREATOR,
             websiteUrl = "https://arnavrana.netlify.app/",
-            customAvatarUrl = "https://www.gravatar.com/avatar/0?d=mp",
             avatarShape = AboutAvatarShape.COOKIE_9_SIDED,
             favoriteSongVideoId = "Mh2JWGWvy_Y",
         )

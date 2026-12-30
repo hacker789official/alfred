@@ -130,6 +130,7 @@ fun HomeTitle(
                 style = style,
             )
         }
+        com.alfred.shared.ui.membership.SupportPill()
     }
 }
 

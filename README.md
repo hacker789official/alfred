@@ -21,6 +21,10 @@
 </p>
 
 
+**Alfred by Batcave.** Founded by [Arnav Rana](https://github.com/hacker789official).
+
+Instagram: [@Batcave.lab](https://instagram.com/Batcave.lab)
+
 ## Download
 
 | Platform | Artifact | Build command |

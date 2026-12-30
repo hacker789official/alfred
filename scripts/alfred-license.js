@@ -14,9 +14,13 @@ if (cmd === "setup") {
   fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/KEY = ".*"/, `KEY = "${pub}"`));
   console.log("Private key saved to " + secret + ". Back it up and never commit it.");
 } else {
-  const days = { monthly: 31, yearly: 366, lifetime: 0 }[plan];
-  if (cmd !== "make" || !email || days === undefined) throw new Error("make <email> monthly|yearly|lifetime");
-  const data = Buffer.from(`${days ? "PREMIUM" : "LUXURY"}|${days ? Date.now() + days * 864e5 : 0}|${email}`);
-  const sig = c.sign("sha256", data, fs.readFileSync(secret));
-  console.log(`ALF1.${data.toString("base64url")}.${sig.toString("base64url")}`);
+  // 2years and lifetime unlock everything. Separate several people with commas: one key each.
+  const plans = { monthly: ["PREMIUM", 31], yearly: ["PREMIUM", 366], "2years": ["LUXURY", 731], lifetime: ["LUXURY", 0] };
+  if (cmd !== "make" || !email || !plans[plan]) throw new Error("make <email,email> monthly|yearly|2years|lifetime");
+  const [tier, days] = plans[plan];
+  for (const person of email.split(",").map((e) => e.trim()).filter(Boolean)) {
+    const data = Buffer.from(`${tier}|${days ? Date.now() + days * 864e5 : 0}|${person}`);
+    const sig = c.sign("sha256", data, fs.readFileSync(secret));
+    console.log(`${person}\nALF1.${data.toString("base64url")}.${sig.toString("base64url")}\n`);
+  }
 }

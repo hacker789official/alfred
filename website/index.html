@@ -104,5 +104,53 @@
     const io=('IntersectionObserver'in window)?new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target)}}),{threshold:.12}):null;
     if(io)document.querySelectorAll('.reveal').forEach(el=>io.observe(el));else document.querySelectorAll('.reveal').forEach(el=>el.classList.add('visible'));
   </script>
+<p style="text-align:center;padding:24px"><strong id="total"></strong><br><a href="https://instagram.com/Batcave.lab" style="color:#f2b53c">Instagram: @Batcave.lab</a></p>
+<script>
+(() => {
+  const repo = "hacker789official/alfred", base = `https://github.com/${repo}/releases/latest/download/`;
+  const files = { Android: "Alfred.apk", Windows: "Alfred-Setup-windows-x64.exe", macOS: "Alfred-macos-arm64.dmg", Linux: "Alfred-linux-x64.AppImage" };
+  const cards = [...document.querySelectorAll("a.platform")];
+  cards.forEach(a => { const f = files[a.querySelector("strong")?.textContent]; if (f) a.href = base + f; });
+  fetch(`https://api.github.com/repos/${repo}/releases?per_page=100`).then(r => r.ok ? r.json() : Promise.reject()).then(list => {
+    const count = {};
+    list.flatMap(r => r.assets).filter(x => x.name !== "SHA256SUMS").forEach(x => count[x.name] = (count[x.name] || 0) + x.download_count);
+    document.getElementById("total").textContent = Object.values(count).reduce((a, b) => a + b, 0) + " downloads so far";
+    cards.forEach(a => { const f = files[a.querySelector("strong")?.textContent]; if (f) a.append(` ${count[f] || 0} downloads`); });
+  }).catch(() => {});
+})();
+</script>
+<p style="text-align:center"><a style="color:#f2b53c" href="https://github.com/hacker789official/alfred/releases/latest/download/Alfred-macos-x64.dmg">Intel Mac download</a></p>
+<p style="text-align:center"><a href="guide.html" style="color:#f2b53c">Guide, features and support</a></p>
+<dialog id="join" style="background:#111;color:#f4efe4;border:1px solid #f2b53c;border-radius:16px;max-width:360px">
+<form method="dialog" id="joinForm" style="display:grid;gap:10px">
+<strong>Want Alfred updates and help?</strong>
+<small>Optional. Your name and email go to Arnav Rana only, for news and support. Under 18? Ask a parent first. <a href="guide.html" style="color:#f2b53c">Privacy</a></small>
+<input name="name" placeholder="Name" maxlength="80" required><input name="email" type="email" placeholder="Email" maxlength="120" required>
+<button value="send">Share and download</button><button value="skip" formnovalidate>Just download</button>
+</form></dialog>
+<script>
+// Paste your Google Apps Script web app address here. While empty, no form is shown.
+const SIGNUP_URL = "https://script.google.com/macros/s/AKfycby0d_ArvdEyV7Zpy7vWzKqwWFWuRdnV5w9yzT4VcCmRRnkj6AYNtxP0TeX_0q_NFo3o/exec";
+(() => {
+  const box = document.getElementById("join"), form = document.getElementById("joinForm");
+  let file = "";
+  document.addEventListener("click", e => {
+    const a = e.target.closest('a[href*="/releases/latest/download/"]');
+    if (!a || !SIGNUP_URL) return;
+    e.preventDefault(); file = a.href; box.returnValue = ""; box.showModal();
+  });
+  box.addEventListener("close", () => {
+    if (!box.returnValue) return;
+    if (box.returnValue === "send") {
+      const data = new URLSearchParams(new FormData(form));
+      data.set("file", file.split("/").pop());
+      fetch(SIGNUP_URL, { method: "POST", mode: "no-cors", body: data, keepalive: true }).catch(() => {});
+    }
+    location.href = file;
+  });
+})();
+</script>
+<a href="guide.html#support" style="position:fixed;right:16px;bottom:16px;z-index:50;background:#f59e0b;color:#000;font-weight:800;padding:14px 22px;border-radius:99px;text-decoration:none;box-shadow:0 8px 30px #f59e0b66">♥ Support Alfred</a>
+<p style="text-align:center;padding:0 16px 90px">Alfred is a Batcave project. Batcave was founded by Arnav Rana.</p>
 </body>
 </html>

@@ -267,7 +267,12 @@ private fun DesktopNavigationScaffold(
             LibraryState.saveSidebarNavItems(newList)
         },
     ) {
-        content()
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+            content()
+            com.alfred.shared.ui.membership.SupportPill(
+                Modifier.align(Alignment.BottomStart).padding(12.dp),
+            )
+        }
     }
 }
 

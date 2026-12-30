@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -28,7 +29,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.alfred.shared.generated.resources.Res
@@ -48,6 +51,7 @@ import com.alfred.shared.membership.PaymentClaim
 import com.alfred.shared.membership.Pricing
 import com.alfred.shared.membership.SALES_OPEN
 import com.alfred.shared.membership.claimMailto
+import com.alfred.shared.membership.claimText
 import com.alfred.shared.membership.isValidUtr
 import com.alfred.shared.settings.Settings
 import org.jetbrains.compose.resources.painterResource
@@ -72,12 +76,14 @@ fun AlfredSupportDialog(onDismiss: () -> Unit) {
     var message by remember { mutableStateOf("") }
     var tier by remember { mutableStateOf(Membership.tier()) }
     val uri = LocalUriHandler.current
+    val clipboard = LocalClipboardManager.current
+    var seats by remember { mutableStateOf(1) }
     fun open(link: String, fallback: String) {
         message = runCatching { uri.openUri(link) }.fold({ "" }, { fallback })
     }
     val lifetime = cycle == BillingCycle.LIFETIME
     val plan = if (lifetime) MembershipTier.LUXURY else MembershipTier.PREMIUM
-    val price = Pricing.price(cycle, 1).rupees
+    val price = Pricing.price(cycle, seats).rupees
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = RoundedCornerShape(28.dp), color = Color(0xFF0B0B10), contentColor = Color.White) {
@@ -89,10 +95,16 @@ fun AlfredSupportDialog(onDismiss: () -> Unit) {
                 Text("Alfred Premium", style = MaterialTheme.typography.headlineSmall)
                 supporterBadge(tier)?.let { Text(it, color = Gold) }
                 Text("Pick your plan", style = MaterialTheme.typography.titleMedium)
+                Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+                    listOf("Individual" to 1, "Duo" to 2, "Family" to 6).forEach { (name, count) ->
+                        FilterChip(seats == count, { seats = count; paying = false }, { Text(name, color = Color.White) })
+                    }
+                }
+                Text(if (seats == 1) "For you" else "Up to $seats people, each with their own key")
                 BillingCycle.entries.forEach { option ->
                     val founder = option == BillingCycle.LIFETIME
                     val accent = if (founder) Gold else if (option == BillingCycle.YEARLY) Color(0xFF9B7BFF) else Color(0xFF4DA3FF)
-                    val cost = Pricing.price(option, 1).rupees
+                    val cost = Pricing.price(option, seats).rupees
                     Column(
                         Modifier.fillMaxWidth().background(Color(0xFF1C1C22), RoundedCornerShape(12.dp)).padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -105,7 +117,7 @@ fun AlfredSupportDialog(onDismiss: () -> Unit) {
                         val period = if (founder) " once" else if (option == BillingCycle.MONTHLY) " for 31 days" else " for 1 year"
                         Text("₹$cost$period")
                         Text(if (founder) "• All five themes\n• Founder badge" else "• Violet, Midnight and Emerald themes\n• Supporter badge")
-                        Text("• One person. No automatic renewal.")
+                        Text("• $seats ${if (seats == 1) "person" else "people"}. No automatic renewal.")
                         if (SALES_OPEN) {
                             Button(
                                 onClick = { cycle = option; paying = true },
@@ -146,16 +158,23 @@ fun AlfredSupportDialog(onDismiss: () -> Unit) {
                     Image(painterResource(Res.drawable.upi_qr), "UPI QR code", Modifier.size(200.dp))
                     Text("Pay ₹$price to ${Payee.NAME}\n${Payee.UPI_ID}")
                     Button({ open(Payee.upiUri(price), "Scan the QR with your phone.") }) { Text("Open UPI app") }
-                    OutlinedTextField(email, { email = it }, label = { Text("Your email") }, singleLine = true)
+                    OutlinedTextField(email, { email = it }, label = { Text(if (seats == 1) "Your email or phone" else "Names or emails of your members") })
                     OutlinedTextField(payer, { payer = it }, label = { Text("UPI ID you paid from") }, singleLine = true)
                     OutlinedTextField(utr, { utr = it }, label = { Text("12-digit UTR") }, singleLine = true)
                     Button(
                         onClick = {
-                            val claim = PaymentClaim(email, payer, utr, plan, cycle, 1)
+                            val claim = PaymentClaim(email, payer, utr, plan, cycle, seats)
                             open(claimMailto(claim), "Email your UTR to ${Payee.EMAIL}")
                         },
-                        enabled = "@" in email && "@" in payer && isValidUtr(utr),
+                        enabled = email.isNotBlank() && "@" in payer && isValidUtr(utr),
                     ) { Text("Email my screenshot and UPI ID") }
+                }
+                if (SALES_OPEN && paying) {
+                    Text("No email app? Copy the details and send them with your screenshot to @Batcave.lab on Instagram.")
+                    TextButton({
+                        clipboard.setText(AnnotatedString(claimText(PaymentClaim(email, payer, utr, plan, cycle, seats))))
+                        message = "Copied"
+                    }) { Text("Copy claim details") }
                 }
                 OutlinedTextField(key, { key = it }, label = { Text("Have a key? Paste it") }, singleLine = true)
                 TextButton({
@@ -163,7 +182,8 @@ fun AlfredSupportDialog(onDismiss: () -> Unit) {
                     tier = Membership.tier()
                 }) { Text("Activate") }
                 if (message.isNotEmpty()) Text(message, color = Gold)
-                TextButton({ open(Creator.GITHUB, Creator.GITHUB) }) { Text("Created by ${Creator.NAME} · GitHub") }
+                TextButton({ open("https://instagram.com/Batcave.lab", "Instagram: @Batcave.lab") }) { Text("Instagram · @Batcave.lab") }
+                TextButton({ open(Creator.GITHUB, Creator.GITHUB) }) { Text("Alfred by Batcave · Founder: ${Creator.NAME}") }
                 TextButton(onDismiss) { Text("Close") }
             }
         }
