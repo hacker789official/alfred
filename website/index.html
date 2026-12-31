@@ -73,16 +73,16 @@
 
     <section class="block" id="platforms"><div class="wrap"><div class="section-head reveal"><span class="eyebrow">Wherever you listen</span><h2>One Alfred.<br>All your screens.</h2><p>A shared Kotlin Multiplatform foundation brings the Alfred experience across your everyday devices.</p></div>
       <div class="platforms">
-        <a class="platform reveal" href="https://github.com/hacker789official/alfred/releases/latest"><span class="symbol">▣</span><strong>Android</strong><small>Android 7 and newer</small><em>Get the APK ↗</em></a>
-        <a class="platform reveal" href="https://github.com/hacker789official/alfred/releases/latest"><span class="symbol">▰</span><strong>Windows</strong><small>Windows 10 and newer</small><em>Installer & portable ↗</em></a>
-        <a class="platform reveal" href="https://github.com/hacker789official/alfred/releases/latest"><span class="symbol">◒</span><strong>macOS</strong><small>Apple silicon & Intel</small><em>Get the DMG ↗</em></a>
-        <a class="platform reveal" href="https://github.com/hacker789official/alfred/releases/latest"><span class="symbol">⌘</span><strong>Linux</strong><small>Modern distributions</small><em>Get the AppImage ↗</em></a>
+        <a class="platform reveal" href="https://github.com/hacker789official/alfred/releases/latest/download/Alfred.apk"><span class="symbol">▣</span><strong>Android</strong><small>Android 7 and newer</small><em>Get the APK ↗</em></a>
+        <a class="platform reveal" href="https://github.com/hacker789official/alfred/releases/latest/download/Alfred-Setup-windows-x64.exe"><span class="symbol">▰</span><strong>Windows</strong><small>Windows 10 and newer</small><em>Installer & portable ↗</em></a>
+        <a class="platform reveal" href="https://github.com/hacker789official/alfred/releases/latest/download/Alfred-macos-arm64.dmg"><span class="symbol">◒</span><strong>macOS</strong><small>Apple silicon & Intel</small><em>Get the DMG ↗</em></a>
+        <a class="platform reveal" href="https://github.com/hacker789official/alfred/releases/latest/download/Alfred-linux-x64.AppImage"><span class="symbol">⌘</span><strong>Linux</strong><small>Modern distributions</small><em>Get the AppImage ↗</em></a>
       </div>
     </div></section>
 
     <section class="block"><div class="wrap split"><div class="reveal"><span class="eyebrow">Open by design</span><h2>Good music.<br>Clear principles.</h2><p>Alfred is an independent, open-source project. Its code is there to be explored, improved and built upon.</p><ul class="check-list"><li>GPL-3.0 licensed and community-readable</li><li>Local-first library, history and settings</li><li>Optional connections, on your terms</li><li>One shared core across supported platforms</li></ul></div><div class="manifesto reveal"><blockquote>“A music player should get out of the way and let <span>the music take over.</span>”</blockquote><p>That's the idea behind Alfred. Thoughtful features, a focused interface and room for your own listening habits.</p></div></div></section>
 
-    <section class="download" id="download"><div class="wrap download-box"><div><span class="eyebrow">Ready when you are</span><h2>Meet your new music player.</h2><p>Choose your platform and find the latest Alfred release.</p></div><div class="download-actions"><a class="btn" href="https://github.com/hacker789official/alfred/releases/latest" target="_blank" rel="noopener">Download Alfred ↗</a><a class="btn secondary" href="https://github.com/hacker789official/alfred" target="_blank" rel="noopener">Browse GitHub</a></div></div></section>
+    <section class="download" id="download"><div class="wrap download-box"><div><span class="eyebrow">Ready when you are</span><h2>Meet your new music player.</h2><p>Choose your platform and find the latest Alfred release.</p></div><div class="download-actions"><a class="btn" data-smart href="#platforms">Download Alfred ↓</a><a class="btn secondary" href="https://github.com/hacker789official/alfred" target="_blank" rel="noopener">Browse GitHub</a></div></div></section>
 
     <section class="block" id="faq"><div class="wrap faq"><div class="section-head reveal"><span class="eyebrow">A few answers</span><h2>Good to know.</h2><p>Quick answers about Alfred, its platforms and how it works.</p></div><div class="faq-list reveal">
       <details><summary>Which platforms does Alfred support?</summary><p>Alfred is built for Android, Windows, macOS and Linux. Check the latest release notes for current builds and platform-specific requirements.</p></details>
@@ -152,5 +152,13 @@ const SIGNUP_URL = "https://script.google.com/macros/s/AKfycby0d_ArvdEyV7Zpy7vWz
 </script>
 <a href="guide.html#support" style="position:fixed;right:16px;bottom:16px;z-index:50;background:#f59e0b;color:#000;font-weight:800;padding:14px 22px;border-radius:99px;text-decoration:none;box-shadow:0 8px 30px #f59e0b66">♥ Support Alfred</a>
 <p style="text-align:center;padding:0 16px 90px">Alfred is a Batcave project. Batcave was founded by Arnav Rana.</p>
+<script>
+// Point the main download button at the file for this device; iPhone and unknown devices see the choices.
+(() => {
+  const ua = navigator.userAgent;
+  const file = /Android/.test(ua) ? "Alfred.apk" : /iPhone|iPad/.test(ua) ? "" : /Windows/.test(ua) ? "Alfred-Setup-windows-x64.exe" : /Macintosh/.test(ua) ? "Alfred-macos-arm64.dmg" : /Linux/.test(ua) ? "Alfred-linux-x64.AppImage" : "";
+  if (file) document.querySelectorAll("[data-smart]").forEach(a => a.href = "https://github.com/hacker789official/alfred/releases/latest/download/" + file);
+})();
+</script>
 </body>
 </html>
