@@ -407,11 +407,14 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
         val statusId = PlaylistImportStatusManager.startImport(targetTitle, data.source)
         // Start even after cancellation so finally resets the local import state.
         val job =
-            AppState.scope.launch(Dispatchers.Default, start = CoroutineStart.ATOMIC) {
+            AppState.scope.launch(start = CoroutineStart.ATOMIC) {
                 try {
                     if (PlaylistImportStatusManager.activeImport.value?.id != statusId) return@launch
                     if (!ignoreDuplicate) {
-                        val dup = UnifiedPlaylistImporter.checkForDuplicate(database, targetTitle, destination)
+                        val dup =
+                            withContext(Dispatchers.Default) {
+                                UnifiedPlaylistImporter.checkForDuplicate(database, targetTitle, destination)
+                            }
                         if (dup != null) {
                             duplicateWarning = dup
                             pendingDuplicateDestination = destination
@@ -424,17 +427,19 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
                     pendingImportData = null
 
                     val result =
-                        UnifiedPlaylistImporter.executeImport(
-                            manager = playlistImportManager,
-                            title = targetTitle,
-                            tracks = data.tracks,
-                            destination = destination,
-                            provider = data.provider,
-                            sourceYouTubePlaylistId = data.sourceYouTubePlaylistId,
-                            coverUrl = data.coverUrl,
-                        ) { state ->
-                            liveProgressState = state
-                            PlaylistImportStatusManager.updateProgress(statusId, state)
+                        withContext(Dispatchers.Default) {
+                            UnifiedPlaylistImporter.executeImport(
+                                manager = playlistImportManager,
+                                title = targetTitle,
+                                tracks = data.tracks,
+                                destination = destination,
+                                provider = data.provider,
+                                sourceYouTubePlaylistId = data.sourceYouTubePlaylistId,
+                                coverUrl = data.coverUrl,
+                            ) { state ->
+                                AppState.scope.launch { liveProgressState = state }
+                                PlaylistImportStatusManager.updateProgress(statusId, state)
+                        }
                         }
 
                     result
@@ -481,7 +486,7 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
 
         if (isBusy) return
         isBusy = true
-        AppState.scope.launch(Dispatchers.Default) {
+        AppState.scope.launch {
             val initialSource =
                 getString(
                     when (UnifiedPlaylistImporter.detectSource(trimmed)) {
@@ -505,12 +510,14 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
             liveProgressState = ImportProgressState.FetchingMetadata(initialSource)
             try {
                 val data =
-                    playlistImportManager
-                        .prepareFromInput(trimmed) { loaded, total ->
-                            val state = ImportProgressState.LoadingTracks(initialSource, loaded, total)
-                            liveProgressState = state
-                            PlaylistImportStatusManager.updateProgress(statusId, state)
-                        }.getOrThrow()
+                    withContext(Dispatchers.Default) {
+                        playlistImportManager
+                            .prepareFromInput(trimmed) { loaded, total ->
+                                val state = ImportProgressState.LoadingTracks(initialSource, loaded, total)
+                                AppState.scope.launch { liveProgressState = state }
+                                PlaylistImportStatusManager.updateProgress(statusId, state)
+                            }.getOrThrow()
+                    }
                 customPlaylistTitle = data.title
                 pendingImportData = data
                 showDestinationPicker = true
@@ -745,16 +752,18 @@ fun BackupRestoreSettingsScreen(colorScheme: ColorScheme) {
                                         )
                                     }.onSuccess { selected ->
                                         val file = selected ?: return@onSuccess
-                                        scope.launch(Dispatchers.Default) {
+                                        scope.launch {
                                             runCatching {
                                                 val content = withContext(Dispatchers.IO) { file.inputStream().use(::readPlaylistText) }
-                                                UniversalPlaylistParser.prepareFile(
-                                                    content,
-                                                    file.name,
-                                                    file.nameWithoutExtension,
-                                                    getString(Res.string.import_provider_file),
-                                                ) { reference ->
-                                                    validatedLocalMediaUrl(reference, file.parentFile?.toPath())
+                                                withContext(Dispatchers.Default) {
+                                                    UniversalPlaylistParser.prepareFile(
+                                                        content,
+                                                        file.name,
+                                                        file.nameWithoutExtension,
+                                                        getString(Res.string.import_provider_file),
+                                                    ) { reference ->
+                                                        validatedLocalMediaUrl(reference, file.parentFile?.toPath())
+                                                }
                                                 }
                                             }.onSuccess { data ->
                                                 if (data.csv == null && data.tracks.isEmpty()) {

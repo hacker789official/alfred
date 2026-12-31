@@ -175,7 +175,7 @@ object DesktopFontManager {
                     validateFont(File(staging, REGULAR_FILE))
                     validateFont(File(staging, BOLD_FILE))
                     activate(destination, staging, backupDirectory(option))
-                    revision++
+                    withContext(Dispatchers.Main) { revision++ }
                     Unit
                 } finally {
                     staging.deleteRecursively()
@@ -204,7 +204,7 @@ object DesktopFontManager {
                         activate(fontDirectory(option), staging, backupDirectory(option))
                         // Activate here so a cancelled settings scope cannot leave the import installed but unused.
                         Settings.shared.appFont = option
-                        revision++
+                        withContext(Dispatchers.Main) { revision++ }
                         familyName
                     } finally {
                         staging.deleteRecursively()

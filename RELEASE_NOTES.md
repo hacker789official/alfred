@@ -1,3 +1,7 @@
+# Alfred 1.0.7
+
+- Fixed a crash ("about to crash") around downloads and menus.
+
 # Alfred 1.0.6
 
 - Your name with your badge under it, and more Founder exclusives.

@@ -11,7 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import com.alfred.shared.membership.Membership
 import com.alfred.shared.membership.MembershipTier
 import com.alfred.shared.settings.Settings
@@ -22,7 +22,7 @@ fun NameBadge(modifier: Modifier = Modifier) {
     val name = Look.name.ifBlank { Settings.shared.accountName }
     if (name.isBlank()) return
     val tier = Membership.tier()
-    val glow by rememberInfiniteTransition().animateFloat(
+    val glow = rememberInfiniteTransition().animateFloat(
         initialValue = 0.55f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse),
@@ -35,7 +35,8 @@ fun NameBadge(modifier: Modifier = Modifier) {
             val own = if (founder && Look.title.isNotBlank()) " · ${Look.title}" else ""
             Text(
                 badge + own,
-                modifier = if (founder) Modifier.alpha(glow) else Modifier,
+                // Read in the layer block, so the glow redraws without recomposing every frame.
+                modifier = if (founder) Modifier.graphicsLayer { alpha = glow.value } else Modifier,
                 color = Look.accent,
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = 1,

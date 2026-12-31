@@ -23,11 +23,17 @@ fun readLicense(key: String, publicKey: String = LICENSE_PUBLIC_KEY): Subscripti
     }.getOrNull()
 
 object Membership {
+    /** Writes nothing, so composition and background threads can both call it. */
     fun tier(): MembershipTier {
         val now = Clock.System.now().toEpochMilliseconds()
         val seen = maxOf(now, Settings.shared.licenseLastSeen)
-        Settings.shared.licenseLastSeen = seen
         return readLicense(Settings.shared.licenseKey)?.activeTier(now, seen) ?: MembershipTier.FREE
+    }
+
+    /** Remembers the latest time seen. Call on the UI thread, never during composition. */
+    private fun recordSeen() {
+        val now = Clock.System.now().toEpochMilliseconds()
+        if (now > Settings.shared.licenseLastSeen) Settings.shared.licenseLastSeen = now
     }
 
     fun allows(theme: AlfredTheme) = tier().ordinal >= theme.tier.ordinal
@@ -35,11 +41,13 @@ object Membership {
     fun activate(key: String): Boolean {
         if (readLicense(key) == null) return false
         Settings.shared.licenseKey = key.trim()
+        recordSeen()
         return tier() != MembershipTier.FREE
     }
 
     /** Removes a paid theme once it is no longer covered. */
     fun enforce() {
+        recordSeen()
         if (Settings.shared.selectedThemeColor == Settings.shared.founderColor && tier() != MembershipTier.LUXURY) {
             if (Settings.shared.founderColor != 0L) Settings.shared.selectedThemeColor = 0L
         }
