@@ -130,6 +130,7 @@ fun HomeTitle(
                 style = style,
             )
         }
+        com.alfred.shared.ui.membership.NameBadge(Modifier.padding(start = 8.dp))
         com.alfred.shared.ui.membership.SupportPill()
     }
 }

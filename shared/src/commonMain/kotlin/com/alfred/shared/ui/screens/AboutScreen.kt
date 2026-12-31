@@ -252,7 +252,11 @@ fun AboutScreen(
             androidx.compose.material3.Button(onClick = { showSupport = true }) {
                 Text("Support Alfred")
             }
-            com.alfred.shared.ui.membership.supporterBadge(com.alfred.shared.membership.Membership.tier())?.let { Text(it) }
+            com.alfred.shared.ui.membership.supporterBadge(com.alfred.shared.membership.Membership.tier())?.takeIf { com.alfred.shared.ui.membership.Look.badge }?.let { Text(it) }
+            com.alfred.shared.ui.membership.CustomizeButton()
+            androidx.compose.material3.TextButton(onClick = { Settings.shared.hasSeenCoachGuide = false }) {
+                Text("Replay the guided tour on Home")
+            }
             if (showSupport) {
                 AlfredSupportDialog(onDismiss = { showSupport = false })
             }

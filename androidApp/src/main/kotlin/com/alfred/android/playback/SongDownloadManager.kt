@@ -5,6 +5,7 @@
 
 package com.alfred.android.playback
 
+import com.alfred.shared.membership.DownloadLimit
 import android.Manifest
 import android.app.Notification
 import android.app.PendingIntent
@@ -439,14 +440,19 @@ class SongDownloadManager(
     ): Int {
         queueRestored.await()
         if (songs.isEmpty()) return 0
+        val saved = audioCacheManager.downloadCount()
         val added =
             synchronized(queueLock) {
                 if (manualPlaylistId != null && manualPlaylistId !in readTrackedPlaylistIds()) return 0
                 if (subscription != null && (syncRevision != cancellationRevision || !subscription.isActive)) return 0
                 val trackedPlaylistId = subscription?.id ?: manualPlaylistId
                 val retained = prepareDownloadBatch(readQueue())
+                val known = retained.mapTo(mutableSetOf()) { it.song.id }
+                val (queued, fresh) = songs.partition { it.id in known }
+                val allowed = fresh.take(DownloadLimit.room(saved + retained.size))
+                if (allowed.size < fresh.size) DownloadLimit.reached.value = true
                 val merged =
-                    mergeDownloadQueue(retained, songs, System.currentTimeMillis(), trackedPlaylistId, syncing = syncRevision != null)
+                    mergeDownloadQueue(retained, queued + allowed, System.currentTimeMillis(), trackedPlaylistId, syncing = syncRevision != null)
                 if (merged == retained) return 0
                 writeQueue(merged)
                 val previous = retained.associateBy { it.song.id }

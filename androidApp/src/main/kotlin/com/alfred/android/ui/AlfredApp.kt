@@ -597,6 +597,15 @@ fun AlfredApp(
         var installedReleaseNotes by remember { mutableStateOf<GitHubRelease?>(null) }
         val updateScope = rememberCoroutineScope()
         val appUpdateState by AppUpdateManager.state.collectAsState()
+        UpdatePrompt()
+        val signInRequested by com.alfred.shared.ui.membership.SignInRequest.pending.collectAsState()
+        LaunchedEffect(signInRequested) {
+            if (signInRequested) {
+                com.alfred.shared.ui.membership.SignInRequest.pending.value = false
+                navigator.navigate(Screen.Login)
+            }
+        }
+        com.alfred.shared.ui.membership.DownloadLimitNotice()
         val hasPendingUpdate =
             when (val state = appUpdateState) {
                 is AppUpdateState.Available,

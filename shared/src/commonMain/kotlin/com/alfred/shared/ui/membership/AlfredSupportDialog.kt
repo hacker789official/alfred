@@ -53,7 +53,6 @@ import com.alfred.shared.membership.SALES_OPEN
 import com.alfred.shared.membership.claimMailto
 import com.alfred.shared.membership.claimText
 import com.alfred.shared.membership.isValidUtr
-import com.alfred.shared.settings.Settings
 import org.jetbrains.compose.resources.painterResource
 
 private val Gold = Color(0xFFF59E0B)
@@ -93,7 +92,8 @@ fun AlfredSupportDialog(onDismiss: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text("Alfred Premium", style = MaterialTheme.typography.headlineSmall)
-                supporterBadge(tier)?.let { Text(it, color = Gold) }
+                NameBadge()
+                supporterBadge(tier)?.takeIf { Look.badge }?.let { Text(it, color = Gold) }
                 Text("Pick your plan", style = MaterialTheme.typography.titleMedium)
                 Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
                     listOf("Individual" to 1, "Duo" to 2, "Family" to 6).forEach { (name, count) ->
@@ -116,7 +116,7 @@ fun AlfredSupportDialog(onDismiss: () -> Unit) {
                         )
                         val period = if (founder) " once" else if (option == BillingCycle.MONTHLY) " for 31 days" else " for 1 year"
                         Text("₹$cost$period")
-                        Text(if (founder) "• All five themes\n• Founder badge" else "• Violet, Midnight and Emerald themes\n• Supporter badge")
+                        Text(if (founder) "• Unlimited downloads\n• All five themes + Royal, Rose and Ice\n• Any accent colour you like\n• Glowing Founder badge with your own title" else "• 200 downloads\n• Violet, Midnight and Emerald themes\n• Supporter badge")
                         Text("• $seats ${if (seats == 1) "person" else "people"}. No automatic renewal.")
                         if (SALES_OPEN) {
                             Button(
@@ -140,8 +140,7 @@ fun AlfredSupportDialog(onDismiss: () -> Unit) {
                         Column(
                             Modifier.clickable {
                                 if (Membership.allows(theme)) {
-                                    Settings.shared.dynamicTheme = false
-                                    Settings.shared.selectedThemeColor = theme.color
+                                    Look.color = theme.color
                                 } else {
                                     message = "${theme.title} is locked"
                                 }
@@ -182,6 +181,7 @@ fun AlfredSupportDialog(onDismiss: () -> Unit) {
                     tier = Membership.tier()
                 }) { Text("Activate") }
                 if (message.isNotEmpty()) Text(message, color = Gold)
+                if (tier != MembershipTier.FREE) CustomizeButton()
                 TextButton({ open("https://instagram.com/Batcave.lab", "Instagram: @Batcave.lab") }) { Text("Instagram · @Batcave.lab") }
                 TextButton({ open(Creator.GITHUB, Creator.GITHUB) }) { Text("Alfred by Batcave · Founder: ${Creator.NAME}") }
                 TextButton(onDismiss) { Text("Close") }

@@ -272,6 +272,12 @@ private fun DesktopNavigationScaffold(
             com.alfred.shared.ui.membership.SupportPill(
                 Modifier.align(Alignment.BottomStart).padding(12.dp),
             )
+            com.alfred.shared.ui.membership.NameBadge(
+                Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 112.dp),
+            )
+            com.alfred.shared.ui.membership.CustomizeButton(
+                Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 64.dp),
+            )
         }
     }
 }

@@ -545,6 +545,8 @@ class AudioCacheManager(
 
     suspend fun getCacheSizeBytes(): Long = withContext(Dispatchers.IO) { database.dao().cachedAudioSize(KIND_CACHE) }
 
+    suspend fun downloadCount(): Int = database.dao().cachedAudioIdsByKind(KIND_DOWNLOAD).first().size
+
     suspend fun getDownloadSizeBytes(): Long = withContext(Dispatchers.IO) { database.dao().cachedAudioSize(KIND_DOWNLOAD) }
 
     suspend fun clearCache(): Boolean =

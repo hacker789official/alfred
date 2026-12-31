@@ -40,6 +40,9 @@ object Membership {
 
     /** Removes a paid theme once it is no longer covered. */
     fun enforce() {
+        if (Settings.shared.selectedThemeColor == Settings.shared.founderColor && tier() != MembershipTier.LUXURY) {
+            if (Settings.shared.founderColor != 0L) Settings.shared.selectedThemeColor = 0L
+        }
         val active = AlfredTheme.entries.firstOrNull { it.color == Settings.shared.selectedThemeColor }
         if (active != null && !allows(active)) Settings.shared.selectedThemeColor = 0L
     }

@@ -1,3 +1,11 @@
+# Alfred 1.0.6
+
+- Your name with your badge under it, and more Founder exclusives.
+- Guided tour that highlights each control.
+- Customize screen: live preview, themes, badge and accent style.
+- Download limits: Free 20, Plus 200, Founder unlimited.
+- New version popup with progress, or ignore until next launch.
+
 # Alfred 1.0.5
 
 - Family plans, copyable payment claim and 2-year keys.

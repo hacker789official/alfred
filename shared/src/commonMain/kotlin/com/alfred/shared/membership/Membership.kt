@@ -29,7 +29,13 @@ object Pricing {
 data class Entitlements(val tier: MembershipTier = MembershipTier.FREE, val seatCount: Int = 1) {
     val paid get() = tier != MembershipTier.FREE
     val luxury get() = tier == MembershipTier.LUXURY
-    val downloadLimit: Int? get() = if (paid) null else FREE_DOWNLOAD_LIMIT
+    val downloadLimit: Int?
+        get() =
+            when (tier) {
+                MembershipTier.FREE -> FREE_DOWNLOAD_LIMIT
+                MembershipTier.PREMIUM -> PREMIUM_DOWNLOAD_LIMIT
+                MembershipTier.LUXURY -> null
+            }
     val batchPlaylistDownload get() = luxury
     val canHostListenTogether get() = paid
     val customRoomCodes get() = luxury
@@ -38,7 +44,8 @@ data class Entitlements(val tier: MembershipTier = MembershipTier.FREE, val seat
     fun canDownload(counter: Int, filesOnDisk: Int): Boolean = downloadLimit?.let { maxOf(counter, filesOnDisk) < it } ?: true
 
     companion object {
-        const val FREE_DOWNLOAD_LIMIT = 10
+        const val FREE_DOWNLOAD_LIMIT = 20
+        const val PREMIUM_DOWNLOAD_LIMIT = 200
     }
 }
 

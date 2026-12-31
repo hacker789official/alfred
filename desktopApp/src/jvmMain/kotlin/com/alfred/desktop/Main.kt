@@ -1645,6 +1645,8 @@ private fun runDesktopApp(args: Array<String>) {
                 DesktopDensityProvider {
                     AlfredTheme(seedColor = UiState.seedColor) {
                         ThemeWindowBackground(MaterialTheme.colorScheme.background)
+                        com.alfred.desktop.ui.components.UpdatePrompt()
+                        com.alfred.shared.ui.membership.DownloadLimitNotice()
                         val shell: @Composable () -> Unit = {
                             Surface(
                                 modifier =

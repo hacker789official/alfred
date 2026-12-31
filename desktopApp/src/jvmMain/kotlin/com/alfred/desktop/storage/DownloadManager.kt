@@ -5,6 +5,7 @@
 
 package com.alfred.desktop.storage
 
+import com.alfred.shared.membership.DownloadLimit
 import com.alfred.desktop.utils.AppLogger
 import com.alfred.shared.db.MusicDatabase
 import com.alfred.shared.db.upsertHistorySong
@@ -835,6 +836,11 @@ object DownloadManager {
 
     fun downloadAll(songs: List<SongItem>) = enqueueDownloads(songs)
 
+    private fun usedIds(): Set<String> =
+        _downloadStates.value
+            .filterValues { it != DownloadState.NOT_DOWNLOADED && it != DownloadState.FAILED }
+            .keys + deferredDownloadBatches.flatten()
+
     private fun enqueueDownloads(
         songs: List<SongItem>,
         subscription: PlaylistSubscription? = null,
@@ -844,7 +850,11 @@ object DownloadManager {
         val (generation, removalRevision) =
             synchronized(metadataLock) {
                 if (released || (batchGeneration != null && batchGeneration != downloadRequestGeneration)) return
-                songs.filter { isDownloadableSong(it) && !isDownloaded(it.id) }.mapTo(requestIds, SongItem::id)
+                loadMetadata()
+                val wanted = songs.filter { isDownloadableSong(it) && !isDownloaded(it.id) }
+                val allowed = wanted.take(DownloadLimit.room(usedIds().size))
+                if (allowed.size < wanted.size) DownloadLimit.reached.value = true
+                allowed.mapTo(requestIds, SongItem::id)
                 deferredDownloadBatches.add(requestIds)
                 downloadRequestGeneration to downloadRemovalRevision
             }
@@ -892,6 +902,13 @@ object DownloadManager {
 
     fun download(song: SongItem) {
         if (!isDownloadableSong(song) || isDownloaded(song.id)) return
+        synchronized(metadataLock) {
+            loadMetadata()
+            if (DownloadLimit.room((usedIds() - song.id).size) == 0) {
+                DownloadLimit.reached.value = true
+                return
+            }
+        }
         val job =
             scope.launch(start = CoroutineStart.LAZY) {
                 var audioPath: String? = null
