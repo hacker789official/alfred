@@ -32,6 +32,9 @@ val sharedOkHttpClient: OkHttpClient by lazy {
     OkHttpClient
         .Builder()
         .connectionPool(ConnectionPool(10, 5, TimeUnit.MINUTES))
+        // A silently dropped HTTP/2 connection stays pooled and stalls every request sent on it.
+        // Pinging makes OkHttp notice and open a new one.
+        .pingInterval(3, TimeUnit.SECONDS)
         .apply {
             platformTrustManager()?.let { trustManager ->
                 val context = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trustManager), null) }

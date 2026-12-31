@@ -231,7 +231,7 @@ object DownloadManager {
         }
     private val client by clientDelegate
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    private val downloadSemaphore = Semaphore(6)
+    private val downloadSemaphore = Semaphore(3)
     private val transcodeSemaphore = Semaphore(2)
     private val enrichmentSemaphore = Semaphore(6)
     private val activeJobs = ConcurrentHashMap<String, Job>()
@@ -268,6 +268,9 @@ object DownloadManager {
     }
 
     private val metadataStore by lazy { DownloadMetadataStore(downloadMetadataFile) }
+    private val pendingDeletions by lazy {
+        PendingFileDeletions(File(downloadMetadataFile.parentFile, "pending-deletions.txt"))
+    }
     private var catalogLoaded = false
     private val queueStore by lazy { DownloadQueueStore(File(downloadMetadataFile.parentFile, "download-queue.json")) }
     private var released = false
@@ -316,7 +319,13 @@ object DownloadManager {
     }
 
     init {
-        runCatching { synchronized(metadataLock) { loadMetadata() } }.onFailure {
+        runCatching {
+            synchronized(metadataLock) {
+                loadMetadata()
+                val inUse = _downloadedFiles.value.flatMap { listOfNotNull(it.audioFilePath, it.thumbnailFilePath) }
+                pendingDeletions.retry(keep = inUse.toSet())
+            }
+        }.onFailure {
             AppLogger.error("DownloadManager", "Download catalog is unavailable; metadata changes are blocked until it can be read", it)
         }
         val restoredQueue =
@@ -1257,7 +1266,8 @@ object DownloadManager {
                 listOfNotNull(entry.thumbnailFilePath, entry.audioFilePath).map { path ->
                     safePersistedFile(path) ?: File(path).also { check(!it.exists()) { "Download path is unavailable" } }
                 }
-            deleteDownloadFiles(files)
+            val locked = deleteDownloadFiles(files)
+            if (locked.isNotEmpty()) pendingDeletions.add(locked)
             true
         } catch (e: Exception) {
             AppLogger.error("DownloadManager", "Failed to delete download ${entry.songId}", e)
@@ -1310,9 +1320,17 @@ object DownloadManager {
     private val WINDOWS_RESERVED_FILE_NAME = Regex("(?i)^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\\..*)?$")
 }
 
-internal fun deleteDownloadFiles(files: List<File>) {
-    files.forEach { Files.deleteIfExists(it.toPath()) }
-}
+/** Deletes what it can and returns the files that could not be deleted, such as one still open in the player. */
+internal fun deleteDownloadFiles(files: List<File>): List<File> =
+    files.filter { file ->
+        try {
+            Files.deleteIfExists(file.toPath())
+            false
+        } catch (e: IOException) {
+            AppLogger.error("DownloadManager", "File is in use; it will be deleted on next start: ${file.name}", e)
+            true
+        }
+    }
 
 internal suspend fun LyricsRepository.prefetchDownloadLyrics(
     song: SongItem,

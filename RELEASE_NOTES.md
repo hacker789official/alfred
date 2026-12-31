@@ -1,3 +1,8 @@
+# Alfred 1.0.8
+
+- Downloads: fewer at once, and dead network connections are dropped.
+- Windows: deleting a download that is in use no longer fails.
+
 # Alfred 1.0.7
 
 - Fixed a crash ("about to crash") around downloads and menus.
