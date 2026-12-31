@@ -4,6 +4,11 @@ import com.alfred.shared.generated.resources.Res
 import com.alfred.shared.generated.resources.app_icon_aurum_dark
 import com.alfred.shared.generated.resources.app_icon_aurum_light
 import com.alfred.shared.generated.resources.app_icon_christmas
+import com.alfred.shared.generated.resources.app_icon_violet
+import com.alfred.shared.generated.resources.app_icon_midnight
+import com.alfred.shared.generated.resources.app_icon_emerald
+import com.alfred.shared.generated.resources.app_icon_crimson
+import com.alfred.shared.generated.resources.app_icon_founder_gold
 import com.alfred.shared.generated.resources.app_icon_deep_teal
 import com.alfred.shared.generated.resources.app_icon_electric_lime
 import com.alfred.shared.generated.resources.app_icon_ember
@@ -49,6 +54,11 @@ enum class AppIcon(
     val isPalestineVariant: Boolean = false,
 ) {
     ORIGINAL(Res.string.app_icon_original),
+    VIOLET(Res.string.app_icon_violet),
+    MIDNIGHT(Res.string.app_icon_midnight),
+    EMERALD(Res.string.app_icon_emerald),
+    CRIMSON(Res.string.app_icon_crimson),
+    FOUNDER_GOLD(Res.string.app_icon_founder_gold),
     CHRISTMAS(Res.string.app_icon_christmas),
     PALESTINE(Res.string.app_icon_palestine),
     PALESTINE_KEFFIYEH_SOFT(Res.string.app_icon_palestine_keffiyeh_soft, isPalestineVariant = true),
@@ -90,16 +100,15 @@ enum class AppIcon(
         this != CHRISTMAS || date.month == Month.DECEMBER || (date.month == Month.JANUARY && date.day <= 7)
 
     companion object {
-        fun fromPreference(value: String): AppIcon = entries.firstOrNull { it.name == value } ?: ORIGINAL
+        /** Only these are offered. Older choices fall back to Original. */
+        private val offered get() = listOf(ORIGINAL, VIOLET, MIDNIGHT, EMERALD, CRIMSON, FOUNDER_GOLD)
 
-        /** The icons the picker offers today, including an out-of-season [selected] icon. */
+        fun fromPreference(value: String): AppIcon = offered.firstOrNull { it.name == value } ?: ORIGINAL
+
+        /** The icons the picker offers. */
         fun available(
             regionRestricted: Boolean,
             selected: AppIcon,
-        ): List<AppIcon> {
-            val today = Clock.System.todayIn(TimeZoneContext.System.currentTimeZone())
-            val restricted = if (regionRestricted) setOf(PRIDE_SPECIAL, PRIDE_SPECTRUM) else emptySet()
-            return entries.filter { it !in restricted && (it == selected || it.isInSeason(today)) }
-        }
+        ): List<AppIcon> = offered
     }
 }

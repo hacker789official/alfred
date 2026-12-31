@@ -1048,6 +1048,11 @@
     <string name="theme_palette_neutral">Neutral</string>
     <!-- Translators: Name of the app’s original icon in the icon picker. -->
     <string name="app_icon_original">Original</string>
+    <string name="app_icon_violet">Violet</string>
+    <string name="app_icon_midnight">Midnight</string>
+    <string name="app_icon_emerald">Emerald</string>
+    <string name="app_icon_crimson">Crimson</string>
+    <string name="app_icon_founder_gold">Founder Gold</string>
     <!-- Translators: Name of an alternate app icon in the icon picker. -->
     <string name="app_icon_aurum_dark">Aurum Dark</string>
     <!-- Translators: Name of an alternate app icon in the icon picker. -->

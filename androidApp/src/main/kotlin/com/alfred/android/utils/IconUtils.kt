@@ -10,6 +10,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.annotation.DrawableRes
+import com.alfred.shared.membership.AlfredTheme
+import com.alfred.shared.membership.Membership
 import com.alfred.shared.settings.Settings
 import com.alfred.shared.ui.settings.AppIcon
 
@@ -29,7 +31,12 @@ private val AppIcon.aliasName: String
 
 object IconUtils {
     @Synchronized
-    fun syncWithPreference(context: Context) = setIcon(context, AppIcon.fromPreference(Settings.shared.appIcon))
+    fun syncWithPreference(context: Context) = setIcon(context, allowed(AppIcon.fromPreference(Settings.shared.appIcon)))
+
+    private fun allowed(icon: AppIcon): AppIcon {
+        val theme = AlfredTheme.entries.firstOrNull { it.name == icon.name }
+        return if (theme == null || Membership.allows(theme)) icon else AppIcon.ORIGINAL
+    }
 
     @Synchronized
     fun setIcon(
@@ -37,6 +44,8 @@ object IconUtils {
         icon: AppIcon,
     ) {
         val pm = context.packageManager
+        @Suppress("NAME_SHADOWING")
+        val icon = allowed(icon)
         val changes =
             buildList {
                 // Enabling comes first, so the launcher never loses its last entry before Android 13.

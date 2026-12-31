@@ -84,13 +84,9 @@ fun AlfredSupportDialog(onDismiss: () -> Unit) {
     val plan = if (lifetime) MembershipTier.LUXURY else MembershipTier.PREMIUM
     val price = Pricing.price(cycle, seats).rupees
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(28.dp), color = Color(0xFF0B0B10), contentColor = Color.White) {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()).padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+    WideDialog(
+        onDismiss,
+        first = {
                 Text("Alfred Premium", style = MaterialTheme.typography.headlineSmall)
                 NameBadge()
                 supporterBadge(tier)?.takeIf { Look.badge }?.let { Text(it, color = Gold) }
@@ -101,7 +97,7 @@ fun AlfredSupportDialog(onDismiss: () -> Unit) {
                     }
                 }
                 Text(if (seats == 1) "For you" else "Up to $seats people, each with their own key")
-                BillingCycle.entries.forEach { option ->
+                BillingCycle.entries.filter { tier != MembershipTier.LUXURY }.forEach { option ->
                     val founder = option == BillingCycle.LIFETIME
                     val accent = if (founder) Gold else if (option == BillingCycle.YEARLY) Color(0xFF9B7BFF) else Color(0xFF4DA3FF)
                     val cost = Pricing.price(option, seats).rupees
@@ -127,6 +123,8 @@ fun AlfredSupportDialog(onDismiss: () -> Unit) {
                         }
                     }
                 }
+        },
+        second = {
                 Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
                     AlfredTheme.entries.forEach { theme ->
                         val art =
@@ -185,7 +183,6 @@ fun AlfredSupportDialog(onDismiss: () -> Unit) {
                 TextButton({ open("https://instagram.com/Batcave.lab", "Instagram: @Batcave.lab") }) { Text("Instagram · @Batcave.lab") }
                 TextButton({ open(Creator.GITHUB, Creator.GITHUB) }) { Text("Alfred by Batcave · Founder: ${Creator.NAME}") }
                 TextButton(onDismiss) { Text("Close") }
-            }
-        }
-    }
+        },
+    )
 }

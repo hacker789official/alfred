@@ -96,12 +96,9 @@ private fun useFounderColor(value: Long) {
 fun CustomizeDialog(onDismiss: () -> Unit) {
     var plans by remember { mutableStateOf(false) }
     val badge = supporterBadge(Membership.tier())
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(28.dp), color = Color(0xFF0B0B10), contentColor = Color.White) {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+    WideDialog(
+        onDismiss,
+        first = {
                 Text("Customize your look", style = MaterialTheme.typography.headlineSmall)
                 Column(Modifier.fillMaxWidth().background(Color(0xFF17171D), RoundedCornerShape(18.dp)).padding(16.dp)) {
                     Text("Alfred" + if (Look.badge && badge != null) "  $badge" else "", color = Look.accent)
@@ -124,6 +121,8 @@ fun CustomizeDialog(onDismiss: () -> Unit) {
                         Text(if (!unlocked) "🔒" else if (Look.color == value) "✓" else "")
                     }
                 }
+        },
+        second = {
                 OutlinedTextField(Look.name, { Look.name = it }, label = { Text("Your name") }, singleLine = true)
                 NameBadge()
                 Text("Founder exclusives", color = Look.accent)
@@ -155,9 +154,8 @@ fun CustomizeDialog(onDismiss: () -> Unit) {
                     FilterChip(Look.gradient, { Look.gradient = true }, { Text("Gradient", color = Color.White) })
                 }
                 TextButton(onDismiss) { Text("Done") }
-            }
-        }
-    }
+        },
+    )
     if (plans) AlfredSupportDialog(onDismiss = { plans = false })
 }
 
