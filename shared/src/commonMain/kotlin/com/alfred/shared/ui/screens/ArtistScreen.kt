@@ -314,6 +314,14 @@ fun ArtistScreen(
             )
         }
         overlay()
+        val topSongsArtist = artist?.title ?: initialArtistName
+        if (topSongsArtist != null && sections.isNotEmpty()) {
+            SaveTopSongsButton(
+                artistId,
+                topSongsArtist,
+                Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 96.dp),
+            )
+        }
     }
 }
 

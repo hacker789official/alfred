@@ -23,6 +23,14 @@ fun readLicense(key: String, publicKey: String = LICENSE_PUBLIC_KEY): Subscripti
     }.getOrNull()
 
 object Membership {
+    /** The number signed into a Founder key, or null if it has none. */
+    fun founderNumber(): Int? {
+        if (tier() != MembershipTier.LUXURY) return null
+        return runCatching {
+            base64.decode(Settings.shared.licenseKey.split(".")[1]).decodeToString().split("|")[3].toInt()
+        }.getOrNull()
+    }
+
     /** Writes nothing, so composition and background threads can both call it. */
     fun tier(): MembershipTier {
         val now = Clock.System.now().toEpochMilliseconds()

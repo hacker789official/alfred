@@ -11,6 +11,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import com.alfred.shared.membership.Membership
 import com.alfred.shared.membership.MembershipTier
@@ -28,13 +30,21 @@ fun NameBadge(modifier: Modifier = Modifier) {
         animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse),
     )
     Column(modifier) {
-        Text(name, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        val base = MaterialTheme.typography.labelLarge
+        val shine = tier == MembershipTier.LUXURY && Look.shine
+        Text(
+            name,
+            style = if (shine) base.copy(brush = Brush.horizontalGradient(listOf(Look.accent, Color.White))) else base,
+            maxLines = 1,
+        )
         val badge = supporterBadge(tier)
         if (Look.badge && badge != null) {
             val founder = tier == MembershipTier.LUXURY
             val own = if (founder && Look.title.isNotBlank()) " · ${Look.title}" else ""
+            val number = Membership.founderNumber()?.let { " #$it" } ?: ""
+            val shown = if (founder && Look.symbol.isNotEmpty()) "${Look.symbol} Founder" else badge
             Text(
-                badge + own,
+                shown + number + own,
                 // Read in the layer block, so the glow redraws without recomposing every frame.
                 modifier = if (founder) Modifier.graphicsLayer { alpha = glow.value } else Modifier,
                 color = Look.accent,

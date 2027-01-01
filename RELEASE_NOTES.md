@@ -1,3 +1,9 @@
+# Alfred 1.0.9
+
+- Alfred tools: playlist import by link, mixes, duplicate remover, streaks, stats and recap.
+- Artist pages: add the top songs to your library as a playlist.
+- New Founder perks: badge symbols, gradient name, eight colours, numbered badges and a supporter card.
+
 # Alfred 1.0.8
 
 - Downloads: fewer at once, and dead network connections are dropped.
@@ -61,4 +67,4 @@ Patch release fixing the playback/download stalls, wrong in-app logo, Listen Tog
 
 Alfred uses new identifiers (`com.alfred.music` on Android, `com.alfred.AlfredApp` on iOS, `com.alfred.desktop` on desktop/Linux), so it installs alongside — not over — Simply Music/Batcave builds. Export a backup from the old app and restore it in Alfred if you want your library. GPL-3.0; see `LICENSE` and `NOTICE.md`.
 
-Website: https://alfred-one-eosin.vercel.app (hosted on Vercel; binaries are distributed here on GitHub Releases).
+Website: https://alfred-music.vercel.app (hosted on Vercel; binaries are distributed here on GitHub Releases).

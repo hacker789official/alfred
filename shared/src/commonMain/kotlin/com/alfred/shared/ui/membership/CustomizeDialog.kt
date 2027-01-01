@@ -1,5 +1,8 @@
 package com.alfred.shared.ui.membership
 
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,6 +64,22 @@ object Look {
             Settings.shared.founderTitle = value.take(20)
         }
 
+    private val symbolState by lazy { mutableStateOf(Settings.shared.badgeSymbol) }
+    private val shineState by lazy { mutableStateOf(Settings.shared.gradientName) }
+
+    var symbol: String
+        get() = symbolState.value
+        set(value) {
+            symbolState.value = value
+            Settings.shared.badgeSymbol = value
+        }
+    var shine: Boolean
+        get() = shineState.value
+        set(value) {
+            shineState.value = value
+            Settings.shared.gradientName = value
+        }
+
     var badge: Boolean
         get() = badgeState.value
         set(value) {
@@ -85,7 +104,10 @@ object Look {
         get() = if (gradient) Brush.horizontalGradient(listOf(accent, Color(0xFFFFE08A))) else SolidColor(accent)
 }
 
-private val founderColors = listOf("Royal" to 0xFF9D4EDDL, "Rose" to 0xFFFF6F91L, "Ice" to 0xFF7DF9FFL)
+private val founderColors = listOf(
+        "Royal" to 0xFF9D4EDDL, "Rose" to 0xFFFF6F91L, "Ice" to 0xFF7DF9FFL, "Sunset" to 0xFFFF7A18L,
+        "Mint" to 0xFF3EFFC0L, "Lavender" to 0xFFB8A1FFL, "Sakura" to 0xFFFFB7D5L, "Lime" to 0xFFC6FF00L,
+    )
 
 private fun useFounderColor(value: Long) {
     Settings.shared.founderColor = value
@@ -127,7 +149,7 @@ fun CustomizeDialog(onDismiss: () -> Unit) {
                 NameBadge()
                 Text("Founder exclusives", color = Look.accent)
                 if (Membership.tier() == MembershipTier.LUXURY) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
                         founderColors.forEach { (label, value) ->
                             FilterChip(Look.color == value, { useFounderColor(value) }, { Text(label, color = Color(value)) })
                         }
@@ -140,6 +162,16 @@ fun CustomizeDialog(onDismiss: () -> Unit) {
                         onValueChangeFinished = { useFounderColor(Color.hsv(hue, 0.85f, 1f).toArgb().toLong() and 0xFFFFFFFFL) },
                         valueRange = 0f..360f,
                     )
+                    Text("Badge symbol")
+                    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+                        listOf("★", "👑", "🦇", "⚡", "💎", "🎧", "🔥").forEach { symbol ->
+                            FilterChip(Look.symbol == symbol, { Look.symbol = symbol }, { Text(symbol, color = Color.White) })
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Switch(Look.shine, { Look.shine = it })
+                        Text("Gradient name")
+                    }
                     OutlinedTextField(Look.title, { Look.title = it }, label = { Text("Your own title") }, singleLine = true)
                 } else {
                     Text("🔒 Exclusive colours, any accent colour, glowing badge and your own title")
@@ -153,6 +185,17 @@ fun CustomizeDialog(onDismiss: () -> Unit) {
                     FilterChip(!Look.gradient, { Look.gradient = false }, { Text("Solid", color = Color.White) })
                     FilterChip(Look.gradient, { Look.gradient = true }, { Text("Gradient", color = Color.White) })
                 }
+                if (badge != null) {
+                    val clipboard = LocalClipboardManager.current
+                    var copied by remember { mutableStateOf(false) }
+                    TextButton({
+                        val number = Membership.founderNumber()?.let { " #$it" } ?: ""
+                        clipboard.setText(
+                            AnnotatedString("${Look.name} · $badge$number on Alfred by Batcave. https://alfred-music.vercel.app/"),
+                        )
+                        copied = true
+                    }) { Text(if (copied) "Copied. Paste it anywhere." else "Copy my supporter card") }
+                }
                 TextButton(onDismiss) { Text("Done") }
         },
     )
@@ -162,6 +205,11 @@ fun CustomizeDialog(onDismiss: () -> Unit) {
 @Composable
 fun CustomizeButton(modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
-    TextButton({ open = true }, modifier.guideTarget("customize")) { Text("Customize your look") }
+    var tools by remember { mutableStateOf(false) }
+    Column(modifier) {
+        TextButton({ tools = true }) { Text("🧰 Alfred tools") }
+        TextButton({ open = true }, Modifier.guideTarget("customize")) { Text("Customize your look") }
+    }
+    if (tools) ToolsDialog(onDismiss = { tools = false })
     if (open) CustomizeDialog(onDismiss = { open = false })
 }

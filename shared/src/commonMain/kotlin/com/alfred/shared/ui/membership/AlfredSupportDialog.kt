@@ -112,7 +112,7 @@ fun AlfredSupportDialog(onDismiss: () -> Unit) {
                         )
                         val period = if (founder) " once" else if (option == BillingCycle.MONTHLY) " for 31 days" else " for 1 year"
                         Text("₹$cost$period")
-                        Text(if (founder) "• Unlimited downloads\n• All five themes + Royal, Rose and Ice\n• Any accent colour you like\n• Glowing Founder badge with your own title" else "• 200 downloads\n• Violet, Midnight and Emerald themes\n• Supporter badge")
+                        Text(if (founder) "• Unlimited downloads\n• All five themes \n• Any accent colour you like\n• Glowing badge with your own title and symbol\n• Gradient name and 8 exclusive colours" else "• 200 downloads\n• Violet, Midnight and Emerald themes\n• Supporter badge")
                         Text("• $seats ${if (seats == 1) "person" else "people"}. No automatic renewal.")
                         if (SALES_OPEN) {
                             Button(

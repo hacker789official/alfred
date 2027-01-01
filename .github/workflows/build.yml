@@ -193,7 +193,7 @@ jobs:
           gh release upload "v$version" SHA256SUMS --clobber
 
   website:
-    # The public website is hosted on Vercel (alfred-one-eosin.vercel.app),
+    # The public website is hosted on Vercel (alfred-music.vercel.app),
     # which auto-deploys from this repo. GitHub Pages was never enabled, so
     # actions/deploy-pages failed with HTTP 404 ("Ensure GitHub Pages has
     # been enabled") in runs 52086968256/52092760565. This job now only
